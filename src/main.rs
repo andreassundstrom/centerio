@@ -4,6 +4,13 @@ enum Tile {
     Floor,
 }
 
+#[derive(Debug)]
+enum Cell {
+    Wall,
+    Floor,
+    Player,
+}
+
 struct Map {
     width: i32,
     height: i32,
@@ -56,6 +63,11 @@ impl Player {
     fn play_is_at(&self, x: i32, y: i32) -> bool {
         x == self.x && y == self.y
     }
+
+    fn move_to(&mut self, x: i32, y: i32) {
+        self.x = x;
+        self.y = y;
+    }
 }
 
 struct Game {
@@ -71,28 +83,46 @@ impl Game {
         }
     }
 
-    fn draw(&self) {
+    fn move_player_to(&mut self, x: i32, y: i32) {
+        self.player.move_to(x, y);
+    }
+
+    fn cell_at(&self, x: i32, y: i32) -> Cell {
+        if self.player.play_is_at(x, y) {
+            return Cell::Player;
+        }
+
+        match self.map.tile_at_index(x, y) {
+            Tile::Floor => Cell::Floor,
+            Tile::Wall => Cell::Wall,
+        }
+    }
+
+    fn draw(&self) -> String {
+        let mut buffer = String::new();
+
         for y in 0..self.map.height {
             for x in 0..self.map.width {
-                if self.player.play_is_at(x, y) {
-                    print!("@");
-                    continue;
-                }
-
-                match self.map.tile_at_index(x, y) {
-                    Tile::Floor => print!("."),
-                    Tile::Wall => print!("#"),
+                let cell = self.cell_at(x, y);
+                match cell {
+                    Cell::Player => buffer.push('@'),
+                    Cell::Wall => buffer.push('#'),
+                    Cell::Floor => buffer.push('.'),
                 }
             }
 
-            println!();
+            buffer.push('\n');
         }
+
+        buffer
     }
 }
 
 fn main() {
-    let game = Game::new();
-    game.draw();
+    let mut game = Game::new();
+    game.move_player_to(4, 4);
+    let screen = game.draw();
+    println!("{screen}");
 }
 
 #[cfg(test)]
@@ -100,6 +130,19 @@ mod tests {
     use std::assert_matches;
 
     use super::*;
+
+    #[test]
+    fn player_is_drawn_at_x_and_y_position() {
+        // Arrange
+        let mut game = Game::new();
+        game.move_player_to(4, 4);
+
+        // Act
+
+        // Assert
+        assert_matches!(game.cell_at(3, 3), Cell::Floor);
+        assert_matches!(game.cell_at(4, 4), Cell::Player);
+    }
 
     #[test]
     fn x_and_y_is_translated_to_correct_index_position() {
