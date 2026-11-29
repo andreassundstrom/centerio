@@ -43,19 +43,56 @@ impl Map {
     }
 }
 
-fn main() {
-    let map = Map::new(10, 10);
+struct Player {
+    x: i32,
+    y: i32,
+}
 
-    for y in 0..map.height {
-        for x in 0..map.width {
-            match map.tile_at_index(x, y) {
-                Tile::Floor => print!("."),
-                Tile::Wall => print!("#"),
-            }
-        }
-
-        println!();
+impl Player {
+    fn new(x: i32, y: i32) -> Self {
+        Self { x, y }
     }
+
+    fn play_is_at(&self, x: i32, y: i32) -> bool {
+        x == self.x && y == self.y
+    }
+}
+
+struct Game {
+    map: Map,
+    player: Player,
+}
+
+impl Game {
+    fn new() -> Self {
+        Self {
+            map: Map::new(10, 10),
+            player: Player::new(3, 3),
+        }
+    }
+
+    fn draw(&self) {
+        for y in 0..self.map.height {
+            for x in 0..self.map.width {
+                if self.player.play_is_at(x, y) {
+                    print!("@");
+                    continue;
+                }
+
+                match self.map.tile_at_index(x, y) {
+                    Tile::Floor => print!("."),
+                    Tile::Wall => print!("#"),
+                }
+            }
+
+            println!();
+        }
+    }
+}
+
+fn main() {
+    let game = Game::new();
+    game.draw();
 }
 
 #[cfg(test)]
