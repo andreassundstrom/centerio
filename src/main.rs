@@ -88,9 +88,9 @@ impl Game {
     fn move_player_to(&mut self, x: i32, y: i32) {
         let cell_type = self.cell_at(x, y);
         match cell_type {
-            Cell::Wall => return,
+            Cell::Wall => (),
             Cell::Floor => self.player.move_to(x, y),
-            Cell::Player => return,
+            Cell::Player => (),
         }
     }
 
