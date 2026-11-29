@@ -15,7 +15,7 @@ Before each review: `cargo fmt`, `cargo clippy --all-targets`, `cargo test`.
   `#[cfg(test)]`, `mod tests`, `use super::*`, `assert_eq!`, `assert_matches!`, deriving `Debug`.
   Book ch. 11.
 
-- [ ] **2. A player on the map, moved by typed commands**
+- [x] **2. A player on the map, moved by typed commands**
   `Player` struct drawn as `@`. Read `w`/`a`/`s`/`d` + Enter, `q` quits. Walls block movement.
   `loop`/`break`, `stdin().read_line(&mut String)`, `String` vs `&str`, `trim`, `Result` and `?`, `&mut self`.
   Book ch. 2, 3.5, 8.2, 9.
