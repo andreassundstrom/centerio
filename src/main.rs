@@ -1,3 +1,5 @@
+use std::io::{self};
+
 #[derive(Clone, Debug)]
 enum Tile {
     Wall,
@@ -84,7 +86,12 @@ impl Game {
     }
 
     fn move_player_to(&mut self, x: i32, y: i32) {
-        self.player.move_to(x, y);
+        let cell_type = self.cell_at(x, y);
+        match cell_type {
+            Cell::Wall => return,
+            Cell::Floor => self.player.move_to(x, y),
+            Cell::Player => return,
+        }
     }
 
     fn cell_at(&self, x: i32, y: i32) -> Cell {
@@ -116,13 +123,45 @@ impl Game {
 
         buffer
     }
+
+    fn move_player_up(&mut self) {
+        self.move_player_to(self.player.x, self.player.y + -1);
+    }
+    fn move_player_down(&mut self) {
+        self.move_player_to(self.player.x, self.player.y + 1);
+    }
+    fn move_player_left(&mut self) {
+        self.move_player_to(self.player.x - 1, self.player.y);
+    }
+    fn move_player_right(&mut self) {
+        self.move_player_to(self.player.x + 1, self.player.y);
+    }
 }
 
 fn main() {
     let mut game = Game::new();
-    game.move_player_to(4, 4);
-    let screen = game.draw();
-    println!("{screen}");
+    let stdin = io::stdin();
+    loop {
+        let screen = game.draw();
+        println!("{screen}");
+
+        let mut input_buffer = String::new();
+        stdin.read_line(&mut input_buffer).ok();
+
+        if input_buffer == "w\n" {
+            game.move_player_up();
+        } else if input_buffer == "s\n" {
+            game.move_player_down();
+        } else if input_buffer == "a\n" {
+            game.move_player_left();
+        } else if input_buffer == "d\n" {
+            game.move_player_right();
+        } else if input_buffer == "q\n" {
+            break;
+        } else {
+            println!("Failed to parse character {input_buffer}");
+        }
+    }
 }
 
 #[cfg(test)]
@@ -130,6 +169,20 @@ mod tests {
     use std::assert_matches;
 
     use super::*;
+
+    #[test]
+    fn player_can_not_move_into_wall() {
+        // Arrange
+        let mut game = Game::new();
+        game.move_player_to(1, 1);
+
+        // Act
+        game.move_player_left();
+        game.move_player_up();
+
+        // Assert
+        assert_matches!(game.cell_at(1, 1), Cell::Player);
+    }
 
     #[test]
     fn player_is_drawn_at_x_and_y_position() {
