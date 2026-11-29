@@ -57,6 +57,14 @@ impl Map {
         let i = self.index(x, y);
         self.tiles[i] = tile_type;
     }
+
+    fn is_walkable(&self, x: i32, y: i32) -> bool {
+        let tile = self.tile_at_index(x, y);
+        match tile {
+            Tile::Wall => false,
+            Tile::Floor => true,
+        }
+    }
 }
 
 struct Player {
@@ -69,7 +77,7 @@ impl Player {
         Self { x, y }
     }
 
-    fn play_is_at(&self, x: i32, y: i32) -> bool {
+    fn player_is_at(&self, x: i32, y: i32) -> bool {
         x == self.x && y == self.y
     }
 
@@ -93,16 +101,13 @@ impl Game {
     }
 
     fn move_player_to(&mut self, x: i32, y: i32) {
-        let cell_type = self.cell_at(x, y);
-        match cell_type {
-            Cell::Wall => (),
-            Cell::Floor => self.player.move_to(x, y),
-            Cell::Player => (),
+        if self.map.is_walkable(x, y) {
+            self.player.move_to(x, y);
         }
     }
 
     fn cell_at(&self, x: i32, y: i32) -> Cell {
-        if self.player.play_is_at(x, y) {
+        if self.player.player_is_at(x, y) {
             return Cell::Player;
         }
 
@@ -154,7 +159,10 @@ fn main() {
         match read_result {
             Ok(0) => break,
             Ok(_) => (),
-            Err(_) => break,
+            Err(e) => {
+                eprintln!("{e}");
+                break;
+            }
         }
 
         let trimmed_input = input_buffer.trim();
@@ -165,7 +173,7 @@ fn main() {
             "a" => game.move_player(Direction::Left),
             "d" => game.move_player(Direction::Right),
             "q" => break,
-            _ => println!("Failed to parse character {input_buffer}"),
+            _ => println!("Failed to parse character {trimmed_input}"),
         }
     }
 }
@@ -191,7 +199,7 @@ mod tests {
     }
 
     #[test]
-    fn player_is_drawn_at_x_and_y_position() {
+    fn move_player_from_default_location_reveals_floor() {
         // Arrange
         let mut game = Game::new();
         game.move_player_to(4, 4);
