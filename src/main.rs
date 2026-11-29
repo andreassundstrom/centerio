@@ -1,4 +1,4 @@
-use std::io::{self};
+use std::io;
 
 #[derive(Clone, Debug)]
 enum Tile {
@@ -11,6 +11,13 @@ enum Cell {
     Wall,
     Floor,
     Player,
+}
+
+enum Direction {
+    Up,
+    Down,
+    Left,
+    Right,
 }
 
 struct Map {
@@ -124,17 +131,13 @@ impl Game {
         buffer
     }
 
-    fn move_player_up(&mut self) {
-        self.move_player_to(self.player.x, self.player.y + -1);
-    }
-    fn move_player_down(&mut self) {
-        self.move_player_to(self.player.x, self.player.y + 1);
-    }
-    fn move_player_left(&mut self) {
-        self.move_player_to(self.player.x - 1, self.player.y);
-    }
-    fn move_player_right(&mut self) {
-        self.move_player_to(self.player.x + 1, self.player.y);
+    fn move_player(&mut self, direction: Direction) {
+        match direction {
+            Direction::Up => self.move_player_to(self.player.x, self.player.y - 1),
+            Direction::Down => self.move_player_to(self.player.x, self.player.y + 1),
+            Direction::Left => self.move_player_to(self.player.x - 1, self.player.y),
+            Direction::Right => self.move_player_to(self.player.x + 1, self.player.y),
+        }
     }
 }
 
@@ -143,23 +146,26 @@ fn main() {
     let stdin = io::stdin();
     loop {
         let screen = game.draw();
-        println!("{screen}");
+        print!("{screen}");
 
         let mut input_buffer = String::new();
-        stdin.read_line(&mut input_buffer).ok();
+        let read_result = stdin.read_line(&mut input_buffer);
 
-        if input_buffer == "w\n" {
-            game.move_player_up();
-        } else if input_buffer == "s\n" {
-            game.move_player_down();
-        } else if input_buffer == "a\n" {
-            game.move_player_left();
-        } else if input_buffer == "d\n" {
-            game.move_player_right();
-        } else if input_buffer == "q\n" {
-            break;
-        } else {
-            println!("Failed to parse character {input_buffer}");
+        match read_result {
+            Ok(0) => break,
+            Ok(_) => (),
+            Err(_) => break,
+        }
+
+        let trimmed_input = input_buffer.trim();
+
+        match trimmed_input {
+            "w" => game.move_player(Direction::Up),
+            "s" => game.move_player(Direction::Down),
+            "a" => game.move_player(Direction::Left),
+            "d" => game.move_player(Direction::Right),
+            "q" => break,
+            _ => println!("Failed to parse character {input_buffer}"),
         }
     }
 }
@@ -177,8 +183,8 @@ mod tests {
         game.move_player_to(1, 1);
 
         // Act
-        game.move_player_left();
-        game.move_player_up();
+        game.move_player(Direction::Left);
+        game.move_player(Direction::Up);
 
         // Assert
         assert_matches!(game.cell_at(1, 1), Cell::Player);
