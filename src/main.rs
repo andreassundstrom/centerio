@@ -1,7 +1,7 @@
 use std::io;
 
 use crate::game::{Direction, Game};
-pub mod game;
+mod game;
 
 fn main() {
     let mut game = Game::new();

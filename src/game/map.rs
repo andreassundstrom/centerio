@@ -5,12 +5,20 @@ pub enum Tile {
 }
 
 pub struct Map {
-    pub width: i32,
-    pub height: i32,
+    width: i32,
+    height: i32,
     tiles: Vec<Tile>,
 }
 
 impl Map {
+    pub fn width(&self) -> i32 {
+        self.width
+    }
+
+    pub fn height(&self) -> i32 {
+        self.height
+    }
+
     pub fn new(width: i32, height: i32) -> Self {
         let mut map = Self {
             width,

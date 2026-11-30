@@ -1,10 +1,8 @@
-use crate::game::{
-    map::{Map, Tile},
-    player::Player,
-};
+mod map;
+mod player;
 
-pub mod map;
-pub mod player;
+use map::{Map, Tile};
+use player::Player;
 
 pub struct Game {
     map: Map,
@@ -33,28 +31,11 @@ impl Game {
         }
     }
 
-    pub fn move_player_to(&mut self, x: i32, y: i32) {
-        if self.map.is_walkable(x, y) {
-            self.player.move_to(x, y);
-        }
-    }
-
-    pub fn cell_at(&self, x: i32, y: i32) -> Cell {
-        if self.player.player_is_at(x, y) {
-            return Cell::Player;
-        }
-
-        match self.map.tile_at_index(x, y) {
-            Tile::Floor => Cell::Floor,
-            Tile::Wall => Cell::Wall,
-        }
-    }
-
     pub fn draw(&self) -> String {
         let mut buffer = String::new();
 
-        for y in 0..self.map.height {
-            for x in 0..self.map.width {
+        for y in 0..self.map.height() {
+            for x in 0..self.map.width() {
                 let cell = self.cell_at(x, y);
                 match cell {
                     Cell::Player => buffer.push('@'),
@@ -71,10 +52,27 @@ impl Game {
 
     pub fn move_player(&mut self, direction: Direction) {
         match direction {
-            Direction::Up => self.move_player_to(self.player.x, self.player.y - 1),
-            Direction::Down => self.move_player_to(self.player.x, self.player.y + 1),
-            Direction::Left => self.move_player_to(self.player.x - 1, self.player.y),
-            Direction::Right => self.move_player_to(self.player.x + 1, self.player.y),
+            Direction::Up => self.move_player_to(self.player.x(), self.player.y() - 1),
+            Direction::Down => self.move_player_to(self.player.x(), self.player.y() + 1),
+            Direction::Left => self.move_player_to(self.player.x() - 1, self.player.y()),
+            Direction::Right => self.move_player_to(self.player.x() + 1, self.player.y()),
+        }
+    }
+
+    fn move_player_to(&mut self, x: i32, y: i32) {
+        if self.map.is_walkable(x, y) {
+            self.player.move_to(x, y);
+        }
+    }
+
+    fn cell_at(&self, x: i32, y: i32) -> Cell {
+        if self.player.player_is_at(x, y) {
+            return Cell::Player;
+        }
+
+        match self.map.tile_at_index(x, y) {
+            Tile::Floor => Cell::Floor,
+            Tile::Wall => Cell::Wall,
         }
     }
 }
@@ -88,8 +86,6 @@ impl Default for Game {
 #[cfg(test)]
 mod tests {
     use std::assert_matches;
-
-    use crate::game::Cell;
 
     use super::*;
 
