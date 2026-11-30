@@ -1,36 +1,46 @@
-use std::io;
+use std::io::Error;
+
+use crossterm::{
+    event::{Event, KeyCode, read},
+    terminal::{self, disable_raw_mode},
+};
 
 use crate::game::{Direction, Game};
 mod game;
 
-fn main() {
+struct TerminalGuard;
+
+impl TerminalGuard {
+    fn new() -> Result<Self, Error> {
+        terminal::enable_raw_mode()?;
+        Ok(Self)
+    }
+}
+
+impl Drop for TerminalGuard {
+    fn drop(&mut self) {
+        let _ = disable_raw_mode();
+    }
+}
+
+fn main() -> Result<(), Error> {
     let mut game = Game::new();
-    let stdin = io::stdin();
+    let _guard = TerminalGuard::new()?;
     loop {
         let screen = game.draw();
         print!("{screen}");
 
-        let mut input_buffer = String::new();
-        let read_result = stdin.read_line(&mut input_buffer);
-
-        match read_result {
-            Ok(0) => break,
-            Ok(_) => (),
-            Err(e) => {
-                eprintln!("{e}");
-                break;
+        if let Event::Key(event) = read()? {
+            match event.code {
+                KeyCode::Char('w') => game.move_player(Direction::Up),
+                KeyCode::Char('s') => game.move_player(Direction::Down),
+                KeyCode::Char('a') => game.move_player(Direction::Left),
+                KeyCode::Char('d') => game.move_player(Direction::Right),
+                KeyCode::Char('q') => break,
+                _ => (),
             }
         }
-
-        let trimmed_input = input_buffer.trim();
-
-        match trimmed_input {
-            "w" => game.move_player(Direction::Up),
-            "s" => game.move_player(Direction::Down),
-            "a" => game.move_player(Direction::Left),
-            "d" => game.move_player(Direction::Right),
-            "q" => break,
-            _ => println!("Failed to parse character {trimmed_input}"),
-        }
     }
+
+    Ok(())
 }
