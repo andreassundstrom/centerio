@@ -45,6 +45,7 @@ impl Game {
             }
 
             buffer.push('\n');
+            buffer.push('\r');
         }
 
         buffer
