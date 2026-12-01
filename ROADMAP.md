@@ -21,7 +21,7 @@ Before each review: `cargo fmt`, `cargo clippy --all-targets`, `cargo test`.
   Book ch. 2, 3.5, 8.2, 9.
   Think about: reusing the input buffer, and what `index` should do for positions outside the map (`Option<usize>`).
 
-- [ ] **3. Real keypresses and screen redraw with `crossterm`**
+- [x] **3. Real keypresses and screen redraw with `crossterm`**
   First dependency (`cargo add crossterm`). Raw mode, restoring the terminal on exit (RAII / `Drop`).
   Split code into modules: `map.rs`, `player.rs`, `main.rs`.
   Book ch. 7, 15.3.
