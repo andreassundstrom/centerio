@@ -1,14 +1,23 @@
 mod map;
 mod player;
 
+use crossterm::event::KeyCode;
 use map::{Map, Tile};
 use player::Player;
 
 pub struct Game {
     map: Map,
     player: Player,
+    turn_count: i32,
 }
 
+#[derive(Debug)]
+pub enum Action {
+    Quit,
+    Movement(Direction),
+}
+
+#[derive(Debug)]
 pub enum Direction {
     Up,
     Down,
@@ -28,6 +37,7 @@ impl Game {
         Self {
             map: Map::new(20, 10),
             player: Player::new(3, 3),
+            turn_count: 0,
         }
     }
 
@@ -48,10 +58,18 @@ impl Game {
             buffer.push('\r');
         }
 
+        buffer.push('\n');
+        buffer.push('\r');
+
+        buffer += &format!("Turn: {}", self.turn_count);
+
+        buffer.push('\n');
+        buffer.push('\r');
+
         buffer
     }
 
-    pub fn move_player(&mut self, direction: Direction) {
+    fn move_player(&mut self, direction: Direction) -> bool {
         match direction {
             Direction::Up => self.move_player_to(self.player.x(), self.player.y() - 1),
             Direction::Down => self.move_player_to(self.player.x(), self.player.y() + 1),
@@ -60,10 +78,35 @@ impl Game {
         }
     }
 
-    fn move_player_to(&mut self, x: i32, y: i32) {
+    pub fn update(&mut self, action: Action) {
+        match action {
+            Action::Movement(direction) => {
+                let could_move = self.move_player(direction);
+                if could_move {
+                    self.turn_count += 1;
+                }
+            }
+            Action::Quit => (),
+        }
+    }
+
+    pub fn key_to_action(&self, key: KeyCode) -> Option<Action> {
+        match key {
+            KeyCode::Char('w') => Some(Action::Movement(Direction::Up)),
+            KeyCode::Char('s') => Some(Action::Movement(Direction::Down)),
+            KeyCode::Char('a') => Some(Action::Movement(Direction::Left)),
+            KeyCode::Char('d') => Some(Action::Movement(Direction::Right)),
+            KeyCode::Char('q') => Some(Action::Quit),
+            _ => None,
+        }
+    }
+
+    fn move_player_to(&mut self, x: i32, y: i32) -> bool {
         if self.map.is_walkable(x, y) {
             self.player.move_to(x, y);
+            return true;
         }
+        false
     }
 
     fn cell_at(&self, x: i32, y: i32) -> Cell {
@@ -115,5 +158,14 @@ mod tests {
         // Assert
         assert_matches!(game.cell_at(3, 3), Cell::Floor);
         assert_matches!(game.cell_at(4, 4), Cell::Player);
+    }
+
+    #[test]
+    fn key_w_returns_action_move_up() {
+        let mut game = Game::new();
+
+        let action = game.key_to_action(KeyCode::Char('w'));
+
+        assert_matches!(action, Some(Action::Movement(Direction::Up)));
     }
 }
