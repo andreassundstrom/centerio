@@ -26,7 +26,7 @@ pub enum Cell {
 impl Game {
     pub fn new() -> Self {
         Self {
-            map: Map::new(10, 10),
+            map: Map::new(20, 10),
             player: Player::new(3, 3),
         }
     }
@@ -39,8 +39,8 @@ impl Game {
                 let cell = self.cell_at(x, y);
                 match cell {
                     Cell::Player => buffer.push('@'),
-                    Cell::Wall => buffer.push('#'),
-                    Cell::Floor => buffer.push('.'),
+                    Cell::Wall => buffer.push('▓'),
+                    Cell::Floor => buffer.push('·'),
                 }
             }
 
