@@ -26,7 +26,7 @@ Before each review: `cargo fmt`, `cargo clippy --all-targets`, `cargo test`.
   Split code into modules: `map.rs`, `player.rs`, `main.rs`.
   Book ch. 7, 15.3.
 
-- [ ] **4. Game state and turn loop**
+- [x] **4. Game state and turn loop**
   A `Game` struct owning the map, player and entities. Loop: input → update → render.
   Struct composition, borrowing separate fields of `self`, `Option<T>`.
 
