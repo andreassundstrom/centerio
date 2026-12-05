@@ -55,6 +55,7 @@ fn update(game: &mut Game, read_result: Action) {
 
 fn main() -> Result<(), Error> {
     let mut game = Game::new();
+    game.initialize();
     let _guard = TerminalGuard::new()?;
     loop {
         render(&game)?;

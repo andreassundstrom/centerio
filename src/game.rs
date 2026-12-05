@@ -1,3 +1,4 @@
+mod entity;
 mod map;
 mod player;
 mod position;
@@ -6,12 +7,16 @@ use crossterm::event::KeyCode;
 use map::{Map, Tile};
 use player::Player;
 
-use crate::game::position::Position;
+use crate::game::{
+    entity::{Entity, EntityType},
+    position::Position,
+};
 
 pub struct Game {
     map: Map,
     player: Player,
     turn_count: i32,
+    entities: Vec<Entity>,
 }
 
 #[derive(Debug)]
@@ -33,6 +38,7 @@ pub enum Cell {
     Wall,
     Floor,
     Player,
+    Entity(char),
 }
 
 impl Game {
@@ -41,7 +47,17 @@ impl Game {
             map: Map::new(20, 10),
             player: Player::new(3, 3),
             turn_count: 0,
+            entities: vec![],
         }
+    }
+
+    pub fn initialize(&mut self) {
+        self.add_entity(Entity::new(Position::new(1, 1), EntityType::Goblin));
+        self.add_entity(Entity::new(Position::new(4, 4), EntityType::Goblin));
+    }
+
+    pub fn add_entity(&mut self, entity: Entity) {
+        self.entities.push(entity);
     }
 
     pub fn draw(&self) -> String {
@@ -54,6 +70,7 @@ impl Game {
                     Cell::Player => buffer.push('@'),
                     Cell::Wall => buffer.push('▓'),
                     Cell::Floor => buffer.push('·'),
+                    Cell::Entity(c) => buffer.push(c),
                 }
             }
 
@@ -104,9 +121,18 @@ impl Game {
         false
     }
 
+    fn entity_exists_at(&self, position: Position) -> bool {
+        self.entities.iter().any(|f| f.is_at(position))
+    }
+
+    fn can_move_to(&self, position: Position) -> bool {
+        !self.entity_exists_at(position) && self.map.is_walkable(position)
+    }
+
     fn move_player(&mut self, direction: Direction) -> bool {
         let next_position = self.player.position_in_direction(direction);
-        if self.map.is_walkable(next_position) {
+
+        if self.can_move_to(next_position) {
             self.player.move_to(next_position);
             return true;
         }
@@ -116,6 +142,10 @@ impl Game {
     fn cell_at(&self, position: Position) -> Cell {
         if self.player.player_is_at(position) {
             return Cell::Player;
+        }
+
+        if self.entity_exists_at(position) {
+            return Cell::Entity('g');
         }
 
         match self.map.tile_at_position(position) {
@@ -149,6 +179,25 @@ mod tests {
 
         // Assert
         assert_matches!(game.cell_at(Position::new(1, 1)), Cell::Player);
+    }
+
+    #[test]
+    fn player_can_not_move_into_entity() {
+        // Arrange
+        let mut game = Game::new();
+
+        game.move_player_to(Position::new(2, 2));
+        game.add_entity(Entity::new(Position::new(1, 2), EntityType::Goblin));
+        game.add_entity(Entity::new(Position::new(2, 1), EntityType::Goblin));
+
+        // Act
+        let can_move_left = game.move_player(Direction::Left);
+        let can_move_up = game.move_player(Direction::Up);
+
+        // Assert
+        assert!(!can_move_left);
+        assert!(!can_move_up);
+        assert_matches!(game.cell_at(Position::new(2, 2)), Cell::Player);
     }
 
     #[test]
