@@ -1,3 +1,5 @@
+use crate::game::position::Position;
+
 #[derive(Clone, Debug)]
 pub enum Tile {
     Wall,
@@ -29,7 +31,7 @@ impl Map {
         for y in 0..height {
             for x in 0..width {
                 if y == 0 || y == height - 1 || x == 0 || x == width - 1 {
-                    map.set_tile_at_index(x, y, Tile::Wall);
+                    map.set_tile_at_position(Position::new(x, y), Tile::Wall);
                 }
             }
         }
@@ -37,21 +39,21 @@ impl Map {
         map
     }
 
-    fn index(&self, x: i32, y: i32) -> usize {
-        (y * self.width + x) as usize
+    fn index(&self, position: Position) -> usize {
+        (position.y() * self.width + position.x()) as usize
     }
 
-    pub fn tile_at_index(&self, x: i32, y: i32) -> &Tile {
-        &self.tiles[self.index(x, y)]
+    pub fn tile_at_position(&self, position: Position) -> &Tile {
+        &self.tiles[self.index(position)]
     }
 
-    fn set_tile_at_index(&mut self, x: i32, y: i32, tile_type: Tile) {
-        let i = self.index(x, y);
+    fn set_tile_at_position(&mut self, position: Position, tile_type: Tile) {
+        let i = self.index(position);
         self.tiles[i] = tile_type;
     }
 
-    pub fn is_walkable(&self, x: i32, y: i32) -> bool {
-        let tile = self.tile_at_index(x, y);
+    pub fn is_walkable(&self, position: Position) -> bool {
+        let tile = self.tile_at_position(position);
         match tile {
             Tile::Wall => false,
             Tile::Floor => true,
@@ -74,7 +76,7 @@ mod tests {
         // assert
         for x in 0..5 {
             for y in 0..4 {
-                assert_eq!((x + (y * 5)) as usize, map.index(x, y));
+                assert_eq!((x + (y * 5)) as usize, map.index(Position::new(x, y)));
             }
         }
     }
@@ -89,10 +91,11 @@ mod tests {
         // assert
         for x in 0..5 {
             for y in 0..4 {
+                let position = Position::new(x, y);
                 if y == 0 || y == 3 || x == 0 || x == 4 {
-                    assert_matches!(map.tile_at_index(x, y), Tile::Wall);
+                    assert_matches!(map.tile_at_position(position), Tile::Wall);
                 } else {
-                    assert_matches!(map.tile_at_index(x, y), Tile::Floor);
+                    assert_matches!(map.tile_at_position(position), Tile::Floor);
                 }
             }
         }
@@ -104,25 +107,25 @@ mod tests {
         let mut map = Map::new(3, 4);
 
         // act
-        map.set_tile_at_index(0, 0, Tile::Floor);
-        map.set_tile_at_index(1, 0, Tile::Floor);
-        map.set_tile_at_index(2, 2, Tile::Floor);
+        map.set_tile_at_position(Position::new(0, 0), Tile::Floor);
+        map.set_tile_at_position(Position::new(1, 0), Tile::Floor);
+        map.set_tile_at_position(Position::new(2, 2), Tile::Floor);
 
         // assert
-        assert_matches!(map.tile_at_index(0, 0), Tile::Floor);
-        assert_matches!(map.tile_at_index(1, 0), Tile::Floor);
-        assert_matches!(map.tile_at_index(2, 0), Tile::Wall);
+        assert_matches!(map.tile_at_position(Position::new(0, 0)), Tile::Floor);
+        assert_matches!(map.tile_at_position(Position::new(1, 0)), Tile::Floor);
+        assert_matches!(map.tile_at_position(Position::new(2, 0)), Tile::Wall);
 
-        assert_matches!(map.tile_at_index(0, 1), Tile::Wall);
-        assert_matches!(map.tile_at_index(1, 1), Tile::Floor);
-        assert_matches!(map.tile_at_index(2, 1), Tile::Wall);
+        assert_matches!(map.tile_at_position(Position::new(0, 1)), Tile::Wall);
+        assert_matches!(map.tile_at_position(Position::new(1, 1)), Tile::Floor);
+        assert_matches!(map.tile_at_position(Position::new(2, 1)), Tile::Wall);
 
-        assert_matches!(map.tile_at_index(0, 2), Tile::Wall);
-        assert_matches!(map.tile_at_index(1, 2), Tile::Floor);
-        assert_matches!(map.tile_at_index(2, 2), Tile::Floor);
+        assert_matches!(map.tile_at_position(Position::new(0, 2)), Tile::Wall);
+        assert_matches!(map.tile_at_position(Position::new(1, 2)), Tile::Floor);
+        assert_matches!(map.tile_at_position(Position::new(2, 2)), Tile::Floor);
 
-        assert_matches!(map.tile_at_index(0, 3), Tile::Wall);
-        assert_matches!(map.tile_at_index(1, 3), Tile::Wall);
-        assert_matches!(map.tile_at_index(2, 3), Tile::Wall);
+        assert_matches!(map.tile_at_position(Position::new(0, 3)), Tile::Wall);
+        assert_matches!(map.tile_at_position(Position::new(1, 3)), Tile::Wall);
+        assert_matches!(map.tile_at_position(Position::new(2, 3)), Tile::Wall);
     }
 }
