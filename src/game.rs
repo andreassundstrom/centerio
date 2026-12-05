@@ -121,12 +121,12 @@ impl Game {
         false
     }
 
-    fn entity_exists_at(&self, position: Position) -> bool {
-        self.entities.iter().any(|f| f.is_at(position))
+    fn entity_at(&self, position: Position) -> Option<&Entity> {
+        self.entities.iter().find(|f| f.is_at(position))
     }
 
     fn can_move_to(&self, position: Position) -> bool {
-        !self.entity_exists_at(position) && self.map.is_walkable(position)
+        self.entity_at(position).is_none() && self.map.is_walkable(position)
     }
 
     fn move_player(&mut self, direction: Direction) -> bool {
@@ -144,8 +144,8 @@ impl Game {
             return Cell::Player;
         }
 
-        if self.entity_exists_at(position) {
-            return Cell::Entity('g');
+        if let Some(entity) = self.entity_at(position) {
+            return Cell::Entity(entity.glyph());
         }
 
         match self.map.tile_at_position(position) {
@@ -179,6 +179,22 @@ mod tests {
 
         // Assert
         assert_matches!(game.cell_at(Position::new(1, 1)), Cell::Player);
+    }
+
+    #[test]
+    fn cell_at_returns_glyph() {
+        let default_position = Position::new(1, 1);
+        let mut game = Game::new();
+        game.add_entity(Entity::new(default_position, EntityType::Goblin));
+
+        // Act
+        let cell = game.cell_at(default_position);
+
+        // Assert
+        match cell {
+            Cell::Entity(g) => assert_eq!('g', g),
+            _ => assert!(false),
+        }
     }
 
     #[test]

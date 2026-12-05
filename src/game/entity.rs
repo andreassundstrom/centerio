@@ -6,7 +6,6 @@ pub enum EntityType {
 
 pub struct Entity {
     position: Position,
-    #[expect(dead_code)]
     entity_type: EntityType,
 }
 
@@ -20,6 +19,12 @@ impl Entity {
 
     pub fn is_at(&self, position: Position) -> bool {
         position == self.position
+    }
+
+    pub fn glyph(&self) -> char {
+        match self.entity_type {
+            EntityType::Goblin => 'g',
+        }
     }
 }
 
@@ -39,5 +44,11 @@ mod tests {
         assert!(!entity.is_at(Position::new(1, 1)));
         assert!(!entity.is_at(Position::new(2, 1)));
         assert!(!entity.is_at(Position::new(1, 1)));
+    }
+
+    #[test]
+    fn entity_type_returns_glyph() {
+        let position = Position::new(1, 1);
+        assert_eq!('g', Entity::new(position, EntityType::Goblin).glyph())
     }
 }
