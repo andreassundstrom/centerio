@@ -39,24 +39,43 @@ impl Map {
         map
     }
 
-    fn index(&self, position: Position) -> usize {
-        (position.y() * self.width + position.x()) as usize
+    fn index(&self, position: Position) -> Option<usize> {
+        if position.x() > self.width()
+            || position.x() < 0
+            || position.y() > self.height()
+            || position.y() < 0
+        {
+            return None;
+        };
+
+        Some((position.y() * self.width + position.x()) as usize)
     }
 
-    pub fn tile_at_position(&self, position: Position) -> &Tile {
-        &self.tiles[self.index(position)]
+    pub fn tile_at_position(&self, position: Position) -> Option<&Tile> {
+        let position_option = self.index(position);
+        match position_option {
+            Some(position) => Some(&self.tiles[position]),
+            None => None,
+        }
     }
 
     fn set_tile_at_position(&mut self, position: Position, tile_type: Tile) {
         let i = self.index(position);
-        self.tiles[i] = tile_type;
+        if let Some(i) = i
+            && let Some(tile) = self.tiles.get_mut(i)
+        {
+            *tile = tile_type;
+        }
     }
 
     pub fn is_walkable(&self, position: Position) -> bool {
-        let tile = self.tile_at_position(position);
-        match tile {
-            Tile::Wall => false,
-            Tile::Floor => true,
+        let tile_option = self.tile_at_position(position);
+        match tile_option {
+            Some(tile) => match tile {
+                Tile::Wall => false,
+                Tile::Floor => true,
+            },
+            None => false,
         }
     }
 }
@@ -76,7 +95,10 @@ mod tests {
         // assert
         for x in 0..5 {
             for y in 0..4 {
-                assert_eq!((x + (y * 5)) as usize, map.index(Position::new(x, y)));
+                assert_eq!(
+                    (x + (y * 5)) as usize,
+                    map.index(Position::new(x, y)).expect("Should not be None")
+                );
             }
         }
     }
@@ -93,9 +115,15 @@ mod tests {
             for y in 0..4 {
                 let position = Position::new(x, y);
                 if y == 0 || y == 3 || x == 0 || x == 4 {
-                    assert_matches!(map.tile_at_position(position), Tile::Wall);
+                    assert_matches!(
+                        map.tile_at_position(position).expect("Should not be None"),
+                        Tile::Wall
+                    );
                 } else {
-                    assert_matches!(map.tile_at_position(position), Tile::Floor);
+                    assert_matches!(
+                        map.tile_at_position(position).expect("Should not be None"),
+                        Tile::Floor
+                    );
                 }
             }
         }
@@ -112,20 +140,68 @@ mod tests {
         map.set_tile_at_position(Position::new(2, 2), Tile::Floor);
 
         // assert
-        assert_matches!(map.tile_at_position(Position::new(0, 0)), Tile::Floor);
-        assert_matches!(map.tile_at_position(Position::new(1, 0)), Tile::Floor);
-        assert_matches!(map.tile_at_position(Position::new(2, 0)), Tile::Wall);
+        assert_matches!(
+            map.tile_at_position(Position::new(0, 0))
+                .expect("Should not be None"),
+            Tile::Floor
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(1, 0))
+                .expect("Should not be None"),
+            Tile::Floor
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(2, 0))
+                .expect("Should not be None"),
+            Tile::Wall
+        );
 
-        assert_matches!(map.tile_at_position(Position::new(0, 1)), Tile::Wall);
-        assert_matches!(map.tile_at_position(Position::new(1, 1)), Tile::Floor);
-        assert_matches!(map.tile_at_position(Position::new(2, 1)), Tile::Wall);
+        assert_matches!(
+            map.tile_at_position(Position::new(0, 1))
+                .expect("Should not be None"),
+            Tile::Wall
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(1, 1))
+                .expect("Should not be None"),
+            Tile::Floor
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(2, 1))
+                .expect("Should not be None"),
+            Tile::Wall
+        );
 
-        assert_matches!(map.tile_at_position(Position::new(0, 2)), Tile::Wall);
-        assert_matches!(map.tile_at_position(Position::new(1, 2)), Tile::Floor);
-        assert_matches!(map.tile_at_position(Position::new(2, 2)), Tile::Floor);
+        assert_matches!(
+            map.tile_at_position(Position::new(0, 2))
+                .expect("Should not be None"),
+            Tile::Wall
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(1, 2))
+                .expect("Should not be None"),
+            Tile::Floor
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(2, 2))
+                .expect("Should not be None"),
+            Tile::Floor
+        );
 
-        assert_matches!(map.tile_at_position(Position::new(0, 3)), Tile::Wall);
-        assert_matches!(map.tile_at_position(Position::new(1, 3)), Tile::Wall);
-        assert_matches!(map.tile_at_position(Position::new(2, 3)), Tile::Wall);
+        assert_matches!(
+            map.tile_at_position(Position::new(0, 3))
+                .expect("Should not be None"),
+            Tile::Wall
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(1, 3))
+                .expect("Should not be None"),
+            Tile::Wall
+        );
+        assert_matches!(
+            map.tile_at_position(Position::new(2, 3))
+                .expect("Should not be None"),
+            Tile::Wall
+        );
     }
 }

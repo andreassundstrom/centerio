@@ -65,7 +65,9 @@ impl Game {
 
         for y in 0..self.map.height() {
             for x in 0..self.map.width() {
-                let cell = self.cell_at(Position::new(x, y));
+                let cell = self
+                    .cell_at(Position::new(x, y))
+                    .expect("Draw is indexing outside the map");
                 match cell {
                     Cell::Player => buffer.push('@'),
                     Cell::Wall => buffer.push('▓'),
@@ -139,18 +141,21 @@ impl Game {
         false
     }
 
-    fn cell_at(&self, position: Position) -> Cell {
+    fn cell_at(&self, position: Position) -> Option<Cell> {
         if self.player.player_is_at(position) {
-            return Cell::Player;
+            return Some(Cell::Player);
         }
 
         if let Some(entity) = self.entity_at(position) {
-            return Cell::Entity(entity.glyph());
+            return Some(Cell::Entity(entity.glyph()));
         }
 
         match self.map.tile_at_position(position) {
-            Tile::Floor => Cell::Floor,
-            Tile::Wall => Cell::Wall,
+            Some(tile) => match tile {
+                Tile::Floor => Some(Cell::Floor),
+                Tile::Wall => Some(Cell::Wall),
+            },
+            None => None,
         }
     }
 }
@@ -178,7 +183,11 @@ mod tests {
         game.move_player(Direction::Up);
 
         // Assert
-        assert_matches!(game.cell_at(Position::new(1, 1)), Cell::Player);
+        assert_matches!(
+            game.cell_at(Position::new(1, 1))
+                .expect("Should not be none"),
+            Cell::Player
+        );
     }
 
     #[test]
@@ -188,11 +197,14 @@ mod tests {
         game.add_entity(Entity::new(default_position, EntityType::Goblin));
 
         // Act
-        let cell = game.cell_at(default_position);
+        let cell_option = game.cell_at(default_position);
 
         // Assert
-        match cell {
-            Cell::Entity(g) => assert_eq!('g', g),
+        match cell_option {
+            Some(cell) => match cell {
+                Cell::Entity(g) => assert_eq!('g', g),
+                _ => assert!(false),
+            },
             _ => assert!(false),
         }
     }
@@ -213,7 +225,11 @@ mod tests {
         // Assert
         assert!(!can_move_left);
         assert!(!can_move_up);
-        assert_matches!(game.cell_at(Position::new(2, 2)), Cell::Player);
+        assert_matches!(
+            game.cell_at(Position::new(2, 2))
+                .expect("Should not be None"),
+            Cell::Player
+        );
     }
 
     #[test]
@@ -225,8 +241,16 @@ mod tests {
         // Act
 
         // Assert
-        assert_matches!(game.cell_at(Position::new(3, 3)), Cell::Floor);
-        assert_matches!(game.cell_at(Position::new(4, 4)), Cell::Player);
+        assert_matches!(
+            game.cell_at(Position::new(3, 3))
+                .expect("Should not be None"),
+            Cell::Floor
+        );
+        assert_matches!(
+            game.cell_at(Position::new(4, 4))
+                .expect("Should not be None"),
+            Cell::Player
+        );
     }
 
     #[test]
