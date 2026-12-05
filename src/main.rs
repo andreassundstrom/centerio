@@ -1,14 +1,14 @@
 use std::io::{Error, Write, stdout};
 
 use crossterm::{
-    cursor,
-    event::{Event, KeyCode, read},
+    cursor, event,
+    event::Event,
     execute, queue,
     style::Print,
     terminal::{self, disable_raw_mode},
 };
 
-use crate::game::{Direction, Game};
+use crate::game::{Action, Game};
 mod game;
 
 struct TerminalGuard;
@@ -27,29 +27,44 @@ impl Drop for TerminalGuard {
         let _ = disable_raw_mode();
     }
 }
+fn render(game: &Game) -> Result<(), Error> {
+    execute!(
+        stdout(),
+        terminal::Clear(terminal::ClearType::All),
+        cursor::MoveTo(0, 0)
+    )?;
+
+    let screen = game.draw();
+    queue!(stdout(), Print(screen))?;
+    stdout().flush()?;
+
+    Ok(())
+}
+
+fn read(game: &Game) -> Result<Option<Action>, Error> {
+    if let Event::Key(event) = event::read()? {
+        Ok(game.key_to_action(event.code))
+    } else {
+        Ok(None)
+    }
+}
+
+fn update(game: &mut Game, read_result: Action) {
+    game.update(read_result);
+}
 
 fn main() -> Result<(), Error> {
     let mut game = Game::new();
+    game.initialize();
     let _guard = TerminalGuard::new()?;
     loop {
-        execute!(
-            stdout(),
-            terminal::Clear(terminal::ClearType::All),
-            cursor::MoveTo(0, 0)
-        )?;
+        render(&game)?;
+        let read_result = read(&game)?;
 
-        let screen = game.draw();
-        queue!(stdout(), Print(screen))?;
-        stdout().flush()?;
-
-        if let Event::Key(event) = read()? {
-            match event.code {
-                KeyCode::Char('w') => game.move_player(Direction::Up),
-                KeyCode::Char('s') => game.move_player(Direction::Down),
-                KeyCode::Char('a') => game.move_player(Direction::Left),
-                KeyCode::Char('d') => game.move_player(Direction::Right),
-                KeyCode::Char('q') => break,
-                _ => (),
+        if let Some(action) = read_result {
+            match action {
+                Action::Quit => break,
+                action => update(&mut game, action),
             }
         }
     }
