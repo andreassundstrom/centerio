@@ -40,9 +40,9 @@ impl Map {
     }
 
     fn index(&self, position: Position) -> Option<usize> {
-        if position.x() > self.width()
+        if position.x() >= self.width()
             || position.x() < 0
-            || position.y() > self.height()
+            || position.y() >= self.height()
             || position.y() < 0
         {
             return None;
@@ -84,6 +84,27 @@ impl Map {
 mod tests {
     use super::*;
     use std::assert_matches;
+
+    #[test]
+    fn tile_at_position_returns_none_outside_bounds() {
+        // Arrange
+        let w = 20;
+        let h = 10;
+        let map = Map::new(w, h);
+
+        // Assert
+        // Inside bounds
+        assert!(map.tile_at_position(Position::new(0, 0)).is_some());
+        assert!(map.tile_at_position(Position::new(w - 1, 0)).is_some());
+        assert!(map.tile_at_position(Position::new(w - 1, h - 1)).is_some());
+        assert!(map.tile_at_position(Position::new(0, h - 1)).is_some());
+
+        // Outside bounds
+        assert!(map.tile_at_position(Position::new(5, h)).is_none());
+        assert!(map.tile_at_position(Position::new(w, 5)).is_none());
+        assert!(map.tile_at_position(Position::new(-1, 5)).is_none());
+        assert!(map.tile_at_position(Position::new(5, -1)).is_none());
+    }
 
     #[test]
     fn x_and_y_is_translated_to_correct_index_position() {

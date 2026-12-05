@@ -201,11 +201,8 @@ mod tests {
 
         // Assert
         match cell_option {
-            Some(cell) => match cell {
-                Cell::Entity(g) => assert_eq!('g', g),
-                _ => assert!(false),
-            },
-            _ => assert!(false),
+            Some(Cell::Entity(g)) => assert_eq!('g', g),
+            _ => panic!(),
         }
     }
 
