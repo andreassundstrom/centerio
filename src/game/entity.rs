@@ -3,11 +3,13 @@ use crate::game::position::Position;
 #[derive(Clone, Copy, PartialEq)]
 pub enum EntityType {
     Goblin,
+    Zombie,
 }
 
 pub struct Entity {
     position: Position,
     entity_type: EntityType,
+    action_points: i32,
 }
 
 impl Entity {
@@ -15,6 +17,7 @@ impl Entity {
         Self {
             position,
             entity_type,
+            action_points: 10,
         }
     }
 
@@ -26,14 +29,33 @@ impl Entity {
         self.position
     }
 
-    pub fn move_to(&mut self, position: Position) {
-        self.position = position;
+    pub fn try_move_to(&mut self, position: Position) {
+        if self.can_move() {
+            self.position = position;
+            self.action_points -= 10;
+        }
+    }
+
+    pub fn sleep(&mut self) {
+        match self.entity_type {
+            EntityType::Goblin => self.action_points += 10,
+            EntityType::Zombie => self.action_points += 5,
+        }
     }
 
     pub fn glyph(&self) -> char {
         match self.entity_type {
             EntityType::Goblin => 'g',
+            EntityType::Zombie => 'z',
         }
+    }
+
+    fn can_move(&self) -> bool {
+        self.action_points() >= 10
+    }
+
+    pub fn action_points(&self) -> i32 {
+        self.action_points
     }
 }
 
