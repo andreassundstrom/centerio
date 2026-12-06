@@ -1,5 +1,6 @@
 use crate::game::position::Position;
 
+#[derive(Clone, Copy, PartialEq)]
 pub enum EntityType {
     Goblin,
 }
@@ -19,6 +20,14 @@ impl Entity {
 
     pub fn is_at(&self, position: Position) -> bool {
         position == self.position
+    }
+
+    pub fn position(&self) -> Position {
+        self.position
+    }
+
+    pub fn move_to(&mut self, position: Position) {
+        self.position = position;
     }
 
     pub fn glyph(&self) -> char {

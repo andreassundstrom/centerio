@@ -1,4 +1,6 @@
-use crate::game::Direction;
+use std::ops::Sub;
+
+use crate::game::{Direction, offset::Offset};
 
 #[derive(PartialEq, Copy, Debug, Clone)]
 pub struct Position {
@@ -46,6 +48,14 @@ impl Position {
     }
 }
 
+impl Sub for Position {
+    type Output = Offset;
+
+    fn sub(self, rhs: Self) -> Self::Output {
+        Offset::new(self.x() - rhs.x(), self.y() - rhs.y())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,5 +91,21 @@ mod tests {
         assert!(pos_a == pos_c);
         assert!(pos_a == pos_d);
         assert!(pos_a != pos_b);
+    }
+
+    #[test]
+    fn subtraction_for_two_positions() {
+        let position_a = Position::new(3, 5);
+        let position_b = Position::new(7, 8);
+
+        let offset_a_b = position_a - position_b;
+        let offset_b_a = position_b - position_a;
+
+        // Assert
+        assert_eq!(-4, offset_a_b.dx());
+        assert_eq!(-3, offset_a_b.dy());
+
+        assert_eq!(4, offset_b_a.dx());
+        assert_eq!(3, offset_b_a.dy());
     }
 }

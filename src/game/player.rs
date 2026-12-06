@@ -25,6 +25,10 @@ impl Player {
         self.position == position
     }
 
+    pub fn position(&self) -> Position {
+        self.position
+    }
+
     pub fn move_to(&mut self, position: Position) {
         self.position.move_to_position(position);
     }
