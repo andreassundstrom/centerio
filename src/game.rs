@@ -67,8 +67,7 @@ impl Game {
         buffer += &format!("Turn: {}\n\r", self.turn_count);
         buffer += &format!("Adjacent monsters: {}\n\r", self.adjacent_monster_count());
 
-        for entity_id in 0..self.entities.len() {
-            let entity = self.entities.get(entity_id).expect("Should not be missing");
+        for (entity_id, entity) in self.entities.iter().enumerate() {
             buffer += &format!(
                 "{} #{}: AP: {}\n\r",
                 entity.glyph(),
@@ -142,7 +141,8 @@ impl Game {
             }
 
             // Not adjacent to player, move entity
-            self.move_entity(index, distance_to_player);
+            let _next_position = self.move_entity(index, distance_to_player);
+            // TODO: Why do we capture this? Perhaps some monsters can do multiple actions in a turn?
         }
 
         // Sleep monsters
@@ -200,22 +200,22 @@ impl Game {
 
     fn move_entity(&mut self, entity_index: usize, offset: Offset) -> Option<Position> {
         let entity = self.entities.get(entity_index)?;
-        let next_position: Position;
         let position = entity.position();
 
-        if offset.dy().signum() != 0 {
-            next_position = Position::new(position.x(), position.y() + offset.dy().signum());
-            if self.entity_at(next_position).is_none() && self.map.is_walkable(next_position) {
-                let entity_to_update = self.entities.get_mut(entity_index)?;
-                entity_to_update.try_move_to(next_position);
-                return Some(next_position);
-            }
+        let next_position = if offset.dy().signum() != 0 {
+            Position::new(position.x(), position.y() + offset.dy().signum())
         } else if offset.dx().signum() != 0 {
-            next_position = Position::new(position.x() + offset.dx().signum(), position.y());
-            if self.entity_at(next_position).is_none() && self.map.is_walkable(next_position) {
-                let entity_to_update = self.entities.get_mut(entity_index)?;
-                entity_to_update.try_move_to(next_position);
-                return Some(next_position);
+            Position::new(position.x() + offset.dx().signum(), position.y())
+        } else {
+            return None;
+        };
+
+        if self.entity_at(next_position).is_none() && self.map.is_walkable(next_position) {
+            let entity_to_update = self.entities.get_mut(entity_index)?;
+            let could_move = entity_to_update.try_move_to(next_position);
+            match could_move {
+                true => return Some(next_position),
+                false => return None,
             }
         }
 
