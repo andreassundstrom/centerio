@@ -1,5 +1,6 @@
 mod entity;
 mod map;
+mod offset;
 mod player;
 mod position;
 
@@ -9,6 +10,7 @@ use player::Player;
 
 use crate::game::{
     entity::{Entity, EntityType},
+    offset::Offset,
     position::Position,
 };
 
@@ -92,14 +94,36 @@ impl Game {
     }
 
     pub fn update(&mut self, action: Action) {
+        let mut turn_increase = false;
+
         match action {
             Action::Movement(direction) => {
                 let could_move = self.move_player(direction);
                 if could_move {
-                    self.turn_count += 1;
+                    turn_increase = true;
                 }
             }
             Action::Quit => (),
+        }
+
+        if turn_increase {
+            self.turn_count += 1;
+            self.update_entities();
+        }
+    }
+
+    fn update_entities(&mut self) {
+        for index in 0..self.entities.len() {
+            let entity = self.entities.get(index).expect("Index out of range");
+            let distance_to_player = self.player.position() - entity.position();
+
+            // If next to player, continue for now
+            if distance_to_player.is_adjacent() {
+                continue;
+            }
+
+            // Not adjacent to player, move entity
+            self.move_entity(index, distance_to_player);
         }
     }
 
@@ -141,6 +165,30 @@ impl Game {
         false
     }
 
+    fn move_entity(&mut self, entity_index: usize, offset: Offset) -> Option<Position> {
+        let entity = self.entities.get(entity_index)?;
+        let next_position: Position;
+        let position = entity.position();
+
+        if offset.dy().signum() != 0 {
+            next_position = Position::new(position.x(), position.y() + offset.dy().signum());
+            if self.entity_at(next_position).is_none() && self.map.is_walkable(next_position) {
+                let entity_to_update = self.entities.get_mut(entity_index)?;
+                entity_to_update.move_to(next_position);
+                return Some(next_position);
+            }
+        } else if offset.dx().signum() != 0 {
+            next_position = Position::new(position.x() + offset.dx().signum(), position.y());
+            if self.entity_at(next_position).is_none() && self.map.is_walkable(next_position) {
+                let entity_to_update = self.entities.get_mut(entity_index)?;
+                entity_to_update.move_to(next_position);
+                return Some(next_position);
+            }
+        }
+
+        None
+    }
+
     fn cell_at(&self, position: Position) -> Option<Cell> {
         if self.player.player_is_at(position) {
             return Some(Cell::Player);
@@ -172,11 +220,132 @@ mod tests {
 
     use super::*;
 
+    fn given_playing_a_game() -> Game {
+        let mut game = Game::new();
+        game.move_player_to(Position::new(1, 1));
+        game
+    }
+
+    fn given_goblin_exists_at(game: &mut Game, x: i32, y: i32) -> usize {
+        let goblin = Entity::new(Position::new(x, y), EntityType::Goblin);
+        let handle_id = game.entities.len();
+        game.add_entity(goblin);
+        handle_id
+    }
+
+    fn given_player_is_at(game: &mut Game, x: i32, y: i32) {
+        game.move_player_to(Position::new(x, y));
+    }
+
+    fn when_player_moves(game: &mut Game, direction: Direction) {
+        game.update(Action::Movement(direction));
+    }
+
+    fn then_the_goblin_is_at_position(game: &Game, goblin_handle: usize, x: i32, y: i32) {
+        let goblin = game
+            .entities
+            .get(goblin_handle)
+            .expect("Failed to get goblin");
+
+        assert_eq!(Position::new(x, y), goblin.position());
+    }
+
+    #[test]
+    fn entity_follows_player_up() {
+        // Arrange
+        let mut game = given_playing_a_game();
+        let goblin_handle = given_goblin_exists_at(&mut game, 5, 5);
+        given_player_is_at(&mut game, 5, 4);
+
+        // Act
+        when_player_moves(&mut game, Direction::Up);
+
+        // Assert
+        then_the_goblin_is_at_position(&game, goblin_handle, 5, 4);
+    }
+
+    #[test]
+    fn entity_follows_player_right() {
+        // Arrange
+        let mut game = given_playing_a_game();
+        let goblin_handle = given_goblin_exists_at(&mut game, 5, 5);
+        given_player_is_at(&mut game, 6, 5);
+
+        // Act
+        when_player_moves(&mut game, Direction::Right);
+
+        // Assert
+        then_the_goblin_is_at_position(&game, goblin_handle, 6, 5);
+    }
+
+    #[test]
+    fn entity_does_not_move_when_adjacent() {
+        // Arrange
+        /*
+        . . . .
+        . g . .
+        . . @ . Moves up
+        . . . .
+         */
+        let mut game = given_playing_a_game();
+        let goblin_handle = given_goblin_exists_at(&mut game, 4, 4);
+        given_player_is_at(&mut game, 5, 5);
+
+        // Act
+        when_player_moves(&mut game, Direction::Up);
+
+        // Assert
+        then_the_goblin_is_at_position(&game, goblin_handle, 4, 4);
+    }
+
+    #[test]
+    fn entity_can_not_move_into_another_entity() {
+        // Arrange
+        /*
+        . . . .
+        b a . .
+        . . @ . Moves up
+        . . . .
+         */
+        let mut game = given_playing_a_game();
+        let goblin_handle_a = given_goblin_exists_at(&mut game, 4, 4);
+        let goblin_handle_b = given_goblin_exists_at(&mut game, 3, 4);
+
+        given_player_is_at(&mut game, 5, 5);
+
+        // Act
+        when_player_moves(&mut game, Direction::Up);
+
+        // Assert
+        then_the_goblin_is_at_position(&game, goblin_handle_a, 4, 4);
+        then_the_goblin_is_at_position(&game, goblin_handle_b, 3, 4);
+    }
+
+    #[test]
+    fn entity_does_not_move_if_player_does_not_move() {
+        // Arrange
+        /*
+        ▓ . . .
+        ▓ . . .
+        ▓ @ . g Tries move left, can't
+        ▓ . . .
+         */
+        let mut game = given_playing_a_game();
+        let goblin_handle_g = given_goblin_exists_at(&mut game, 3, 4);
+
+        given_player_is_at(&mut game, 1, 4);
+
+        // Act
+        when_player_moves(&mut game, Direction::Left);
+
+        // Assert
+        then_the_goblin_is_at_position(&game, goblin_handle_g, 3, 4);
+    }
+
     #[test]
     fn player_can_not_move_into_wall() {
         // Arrange
-        let mut game = Game::new();
-        game.move_player_to(Position::new(1, 1));
+        let mut game = given_playing_a_game();
 
         // Act
         game.move_player(Direction::Left);
