@@ -30,7 +30,7 @@ Before each review: `cargo fmt`, `cargo clippy --all-targets`, `cargo test`.
   A `Game` struct owning the map, player and entities. Loop: input → update → render.
   Struct composition, borrowing separate fields of `self`, `Option<T>`.
 
-- [ ] **5. Monsters that take a turn after the player**
+- [x] **5. Monsters that take a turn after the player**
   `Vec` of entities, traits vs enums (and their tradeoffs), iterators (`iter`, `iter_mut`, `filter`, `find`).
   The "change one entity while reading the others" borrow problem: indices, two-phase updates.
   Book ch. 10, 13.
