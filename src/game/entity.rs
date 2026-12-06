@@ -1,12 +1,19 @@
+use std::cmp::min;
+
 use crate::game::position::Position;
 
+#[derive(Clone, Copy, PartialEq)]
 pub enum EntityType {
     Goblin,
+    Zombie,
 }
+
+const MAX_AP: i32 = 10;
 
 pub struct Entity {
     position: Position,
     entity_type: EntityType,
+    action_points: i32,
 }
 
 impl Entity {
@@ -14,6 +21,7 @@ impl Entity {
         Self {
             position,
             entity_type,
+            action_points: MAX_AP,
         }
     }
 
@@ -21,16 +29,67 @@ impl Entity {
         position == self.position
     }
 
+    pub fn position(&self) -> Position {
+        self.position
+    }
+
+    pub fn try_move_to(&mut self, position: Position) -> bool {
+        if self.can_move() {
+            self.position = position;
+            self.action_points -= 10;
+            return true;
+        }
+
+        false
+    }
+
+    pub fn sleep(&mut self) {
+        match self.entity_type {
+            EntityType::Goblin => self.restore_action_points(10),
+            EntityType::Zombie => self.restore_action_points(5),
+        }
+    }
+
     pub fn glyph(&self) -> char {
         match self.entity_type {
             EntityType::Goblin => 'g',
+            EntityType::Zombie => 'z',
         }
+    }
+
+    fn restore_action_points(&mut self, action_points: i32) {
+        self.action_points = min(self.action_points() + action_points, MAX_AP);
+    }
+
+    fn can_move(&self) -> bool {
+        self.action_points() >= 10
+    }
+
+    pub fn action_points(&self) -> i32 {
+        self.action_points
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sleeping_does_not_restore_ap_above_max_ap() {
+        let mut goblin = Entity::new(Position::new(1, 2), EntityType::Goblin);
+        let mut zombie = Entity::new(Position::new(1, 2), EntityType::Zombie);
+
+        goblin.action_points = 4;
+        zombie.action_points = 9;
+
+        // Act
+        goblin.sleep();
+        zombie.sleep();
+
+        // Assert
+        assert_eq!(10, goblin.action_points());
+        assert_eq!(10, zombie.action_points());
+    }
 
     #[test]
     fn is_at_is_true_when_x_and_y_match() {
