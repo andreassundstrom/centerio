@@ -1,45 +1,49 @@
-use crate::game::{Direction, position::Position};
+use crate::game::{Direction, body::Body, position::Position};
 
 pub struct Player {
-    position: Position,
+    body: Body,
 }
 
 impl Player {
     #[cfg(test)]
     pub fn x(&self) -> i32 {
-        self.position.x()
+        self.position().x()
     }
 
     #[cfg(test)]
     pub fn y(&self) -> i32 {
-        self.position.y()
+        self.position().y()
+    }
+
+    pub fn position(&self) -> Position {
+        self.body.position()
+    }
+
+    fn set_position(&mut self, position: Position) {
+        self.body.set_position(position)
     }
 
     pub fn new(x: i32, y: i32) -> Self {
         Self {
-            position: Position::new(x, y),
+            body: Body::new(20, 5, Position::new(x, y)),
         }
     }
 
     pub fn player_is_at(&self, position: Position) -> bool {
-        self.position == position
-    }
-
-    pub fn position(&self) -> Position {
-        self.position
+        self.position() == position
     }
 
     pub fn move_to(&mut self, position: Position) {
-        self.position.move_to_position(position);
+        self.set_position(position);
     }
 
     pub fn position_in_direction(&self, direction: Direction) -> Position {
-        self.position.position_in_direction(direction)
+        self.position().position_in_direction(direction)
     }
 
     #[expect(dead_code)]
     pub fn move_in_direction(&mut self, direction: Direction) {
-        self.position.move_in_direction(direction);
+        self.body.move_in_direction(direction);
     }
 }
 

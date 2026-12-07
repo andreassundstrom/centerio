@@ -1,3 +1,4 @@
+mod body;
 mod entity;
 mod map;
 mod offset;
