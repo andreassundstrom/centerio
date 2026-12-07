@@ -15,6 +15,10 @@ impl Body {
         }
     }
 
+    pub fn attack(&self, body_to_attack: &mut Body) {
+        body_to_attack.take_damage(self.attack);
+    }
+
     pub fn is_dead(&self) -> bool {
         self.health_points == 0
     }
@@ -23,6 +27,7 @@ impl Body {
         self.health_points = max(self.health_points - amount, 0);
     }
 
+    #[cfg(test)]
     pub fn health_points(&self) -> i32 {
         self.health_points
     }

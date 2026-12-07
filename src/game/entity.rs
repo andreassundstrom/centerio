@@ -30,12 +30,21 @@ impl Entity {
         }
     }
 
+    #[cfg(test)]
+    pub fn entity_type(&self) -> EntityType {
+        self.entity_type
+    }
+
     pub fn is_at(&self, position: Position) -> bool {
         position == self.body.position()
     }
 
     pub fn position(&self) -> Position {
         self.body.position()
+    }
+
+    pub fn body_mut(&mut self) -> &mut Body {
+        &mut self.body
     }
 
     pub fn try_move_to(&mut self, position: Position) -> bool {
@@ -56,6 +65,10 @@ impl Entity {
     }
 
     pub fn glyph(&self) -> char {
+        if self.body.is_dead() {
+            return 'x';
+        }
+
         match self.entity_type {
             EntityType::Goblin => 'g',
             EntityType::Zombie => 'z',

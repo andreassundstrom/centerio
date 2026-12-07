@@ -45,6 +45,10 @@ impl Player {
     pub fn move_in_direction(&mut self, direction: Direction) {
         self.body.move_in_direction(direction);
     }
+
+    pub fn attack(&self, to_attack: &mut Body) {
+        self.body.attack(to_attack);
+    }
 }
 
 #[cfg(test)]

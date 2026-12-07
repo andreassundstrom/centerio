@@ -134,6 +134,7 @@ impl Game {
         // Perform actions
         for index in 0..self.entities.len() {
             let entity = self.entities.get(index).expect("Index out of range");
+
             let distance_to_player = self.player.position() - entity.position();
 
             // If next to player, continue for now
@@ -185,14 +186,30 @@ impl Game {
         self.entities.iter().find(|f| f.is_at(position))
     }
 
-    fn can_move_to(&self, position: Position) -> bool {
-        self.entity_at(position).is_none() && self.map.is_walkable(position)
+    fn entity_at_index(&self, position: Position) -> Option<usize> {
+        self.entities
+            .iter()
+            .enumerate()
+            .find(|f| f.1.is_at(position))
+            .map(|f| f.0)
     }
 
     fn move_player(&mut self, direction: Direction) -> bool {
         let next_position = self.player.position_in_direction(direction);
 
-        if self.can_move_to(next_position) {
+        if let Some(index) = self.entity_at_index(next_position) {
+            let to_attack = self
+                .entities
+                .get_mut(index)
+                .expect("Should exist")
+                .body_mut();
+
+            self.player.attack(to_attack);
+
+            if to_attack.is_dead() {
+                self.entities.remove(index);
+            }
+        } else if self.map.is_walkable(next_position) {
             self.player.move_to(next_position);
             return true;
         }
@@ -293,6 +310,31 @@ mod tests {
 
     fn then_the_player_is_at_position(game: &Game, x: i32, y: i32) {
         assert!(game.player.player_is_at(Position::new(x, y)));
+    }
+
+    fn then_no_entities_of_type_exists(game: &Game, entity_type: EntityType) {
+        assert_eq!(
+            0,
+            game.entities
+                .iter()
+                .filter(|f| f.entity_type() == entity_type)
+                .count()
+        );
+    }
+
+    #[test]
+    fn killing_monster_removes_it() {
+        // Arrange
+        let mut game = given_playing_a_game();
+        given_player_is_at(&mut game, 2, 2);
+        given_zombie_exists_at(&mut game, 2, 3);
+        given_goblin_exists_at(&mut game, 7, 7);
+
+        // Act
+        when_player_moves(&mut game, Direction::Down);
+
+        // Then
+        then_no_entities_of_type_exists(&game, EntityType::Zombie);
     }
 
     #[test]
