@@ -1,3 +1,4 @@
+mod action;
 mod body;
 mod entity;
 mod map;
@@ -10,6 +11,7 @@ use map::{Map, Tile};
 use player::Player;
 
 use crate::game::{
+    action::PlayerAction,
     entity::{Entity, EntityType},
     offset::Offset,
     position::Position,
@@ -116,8 +118,7 @@ impl Game {
 
         match action {
             Action::Movement(direction) => {
-                let could_move = self.move_player(direction);
-                if could_move {
+                if self.move_player(direction).is_some() {
                     turn_increase = true;
                 }
             }
@@ -194,7 +195,7 @@ impl Game {
             .map(|f| f.0)
     }
 
-    fn move_player(&mut self, direction: Direction) -> bool {
+    fn move_player(&mut self, direction: Direction) -> Option<PlayerAction> {
         let next_position = self.player.position_in_direction(direction);
 
         if let Some(index) = self.entity_at_index(next_position) {
@@ -209,11 +210,13 @@ impl Game {
             if to_attack.is_dead() {
                 self.entities.remove(index);
             }
+
+            return Some(PlayerAction::Attacked);
         } else if self.map.is_walkable(next_position) {
             self.player.move_to(next_position);
-            return true;
+            return Some(PlayerAction::Moved);
         }
-        false
+        None
     }
 
     fn move_entity(&mut self, entity_index: usize, offset: Offset) -> Option<Position> {
@@ -322,6 +325,10 @@ mod tests {
         );
     }
 
+    fn then_the_turn_counter_is_at(game: &Game, turn: i32) {
+        assert_eq!(turn, game.turn_count);
+    }
+
     #[test]
     fn killing_monster_removes_it() {
         // Arrange
@@ -335,6 +342,7 @@ mod tests {
 
         // Then
         then_no_entities_of_type_exists(&game, EntityType::Zombie);
+        then_the_turn_counter_is_at(&game, 1);
     }
 
     #[test]
@@ -509,7 +517,7 @@ mod tests {
     }
 
     #[test]
-    fn player_can_not_move_into_entity() {
+    fn moving_into_enemy_attacks_it() {
         // Arrange
         let mut game = Game::new();
 
@@ -522,8 +530,14 @@ mod tests {
         let can_move_up = game.move_player(Direction::Up);
 
         // Assert
-        assert!(!can_move_left);
-        assert!(!can_move_up);
+        assert_matches!(
+            can_move_left.expect("Should not be None"),
+            PlayerAction::Attacked
+        );
+        assert_matches!(
+            can_move_up.expect("Should not be None"),
+            PlayerAction::Attacked
+        );
         assert_matches!(
             game.cell_at(Position::new(2, 2))
                 .expect("Should not be None"),
