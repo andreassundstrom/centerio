@@ -57,6 +57,16 @@ impl Entity {
         false
     }
 
+    pub fn try_attack(&mut self, body_to_attack: &mut Body) -> bool {
+        if self.can_attack() {
+            self.body.attack(body_to_attack);
+            self.action_points -= 10;
+            return true;
+        }
+
+        false
+    }
+
     pub fn sleep(&mut self) {
         match self.entity_type {
             EntityType::Goblin => self.restore_action_points(10),
@@ -80,6 +90,10 @@ impl Entity {
     }
 
     fn can_move(&self) -> bool {
+        self.action_points() >= 10
+    }
+
+    fn can_attack(&self) -> bool {
         self.action_points() >= 10
     }
 

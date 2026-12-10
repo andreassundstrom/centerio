@@ -68,6 +68,7 @@ impl Game {
     fn draw_status_bar(&self) -> String {
         let mut buffer = String::new();
         buffer += &format!("Turn: {}\n\r", self.turn_count);
+        buffer += &format!("HP: {}\n\r", self.player.health_points());
         buffer += &format!("Adjacent monsters: {}\n\r", self.adjacent_monster_count());
 
         for (entity_id, entity) in self.entities.iter().enumerate() {
@@ -134,13 +135,13 @@ impl Game {
     fn update_entities(&mut self) {
         // Perform actions
         for index in 0..self.entities.len() {
-            let entity = self.entities.get(index).expect("Index out of range");
+            let entity = self.entities.get_mut(index).expect("Index out of range");
 
             let distance_to_player = self.player.position() - entity.position();
 
             // If next to player, continue for now
             if distance_to_player.is_adjacent() {
-                continue;
+                let _attack = entity.try_attack(self.player.body_mut());
             }
 
             // Not adjacent to player, move entity

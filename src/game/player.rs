@@ -25,7 +25,7 @@ impl Player {
 
     pub fn new(x: i32, y: i32) -> Self {
         Self {
-            body: Body::new(20, 5, Position::new(x, y)),
+            body: Body::new(20, 2, Position::new(x, y)),
         }
     }
 
@@ -48,6 +48,14 @@ impl Player {
 
     pub fn attack(&self, to_attack: &mut Body) {
         self.body.attack(to_attack);
+    }
+
+    pub fn body_mut(&mut self) -> &mut Body {
+        &mut self.body
+    }
+
+    pub fn health_points(&self) -> i32 {
+        self.body.health_points()
     }
 }
 

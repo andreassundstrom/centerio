@@ -27,7 +27,6 @@ impl Body {
         self.health_points = max(self.health_points - amount, 0);
     }
 
-    #[cfg(test)]
     pub fn health_points(&self) -> i32 {
         self.health_points
     }
