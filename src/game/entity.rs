@@ -1,6 +1,6 @@
 use std::cmp::min;
 
-use crate::game::position::Position;
+use crate::game::{body::Body, position::Position};
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum EntityType {
@@ -11,31 +11,55 @@ pub enum EntityType {
 const MAX_AP: i32 = 10;
 
 pub struct Entity {
-    position: Position,
+    body: Body,
     entity_type: EntityType,
     action_points: i32,
 }
 
 impl Entity {
     pub fn new(position: Position, entity_type: EntityType) -> Self {
+        let body = match entity_type {
+            EntityType::Goblin => Body::new(3, 2, position),
+            EntityType::Zombie => Body::new(5, 2, position),
+        };
+
         Self {
-            position,
+            body,
             entity_type,
             action_points: MAX_AP,
         }
     }
 
+    #[cfg(test)]
+    pub fn entity_type(&self) -> EntityType {
+        self.entity_type
+    }
+
     pub fn is_at(&self, position: Position) -> bool {
-        position == self.position
+        position == self.body.position()
     }
 
     pub fn position(&self) -> Position {
-        self.position
+        self.body.position()
+    }
+
+    pub fn body_mut(&mut self) -> &mut Body {
+        &mut self.body
     }
 
     pub fn try_move_to(&mut self, position: Position) -> bool {
         if self.can_move() {
-            self.position = position;
+            self.body.set_position(position);
+            self.action_points -= 10;
+            return true;
+        }
+
+        false
+    }
+
+    pub fn try_attack(&mut self, body_to_attack: &mut Body) -> bool {
+        if self.can_attack() {
+            self.body.attack(body_to_attack);
             self.action_points -= 10;
             return true;
         }
@@ -51,6 +75,10 @@ impl Entity {
     }
 
     pub fn glyph(&self) -> char {
+        if self.body.is_dead() {
+            return 'x';
+        }
+
         match self.entity_type {
             EntityType::Goblin => 'g',
             EntityType::Zombie => 'z',
@@ -62,6 +90,10 @@ impl Entity {
     }
 
     fn can_move(&self) -> bool {
+        self.action_points() >= 10
+    }
+
+    fn can_attack(&self) -> bool {
         self.action_points() >= 10
     }
 
