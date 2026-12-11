@@ -42,6 +42,11 @@ impl Body {
     pub fn move_in_direction(&mut self, direction: Direction) {
         self.position.move_in_direction(direction);
     }
+
+    #[cfg(test)]
+    pub fn set_health(&mut self, health: i32) {
+        self.health_points = health;
+    }
 }
 
 #[cfg(test)]

@@ -139,14 +139,13 @@ impl Game {
 
             let distance_to_player = self.player.position() - entity.position();
 
-            // If next to player, continue for now
             if distance_to_player.is_adjacent() {
                 let _attack = entity.try_attack(self.player.body_mut());
+            } else {
+                // Not adjacent to player, move entity
+                let _next_position = self.move_entity(index, distance_to_player);
+                // TODO: Why do we capture this? Perhaps some monsters can do multiple actions in a turn?
             }
-
-            // Not adjacent to player, move entity
-            let _next_position = self.move_entity(index, distance_to_player);
-            // TODO: Why do we capture this? Perhaps some monsters can do multiple actions in a turn?
         }
 
         // Sleep monsters
@@ -223,6 +222,7 @@ impl Game {
     fn move_entity(&mut self, entity_index: usize, offset: Offset) -> Option<Position> {
         let entity = self.entities.get(entity_index)?;
         let position = entity.position();
+        let player_position = self.player.position();
 
         let next_position = if offset.dy().signum() != 0 {
             Position::new(position.x(), position.y() + offset.dy().signum())
@@ -232,7 +232,10 @@ impl Game {
             return None;
         };
 
-        if self.entity_at(next_position).is_none() && self.map.is_walkable(next_position) {
+        if self.entity_at(next_position).is_none()
+            && self.map.is_walkable(next_position)
+            && player_position != next_position
+        {
             let entity_to_update = self.entities.get_mut(entity_index)?;
             let could_move = entity_to_update.try_move_to(next_position);
             match could_move {
@@ -288,8 +291,13 @@ mod tests {
         handle_id
     }
 
-    fn given_zombie_exists_at(game: &mut Game, x: i32, y: i32) -> usize {
-        let goblin = Entity::new(Position::new(x, y), EntityType::Zombie);
+    fn given_zombie_exists_at(game: &mut Game, x: i32, y: i32, health: Option<i32>) -> usize {
+        let mut goblin = Entity::new(Position::new(x, y), EntityType::Zombie);
+
+        if let Some(health) = health {
+            goblin.body_mut().set_health(health);
+        }
+
         let handle_id = game.entities.len();
         game.add_entity(goblin);
         handle_id
@@ -299,8 +307,16 @@ mod tests {
         game.move_player_to(Position::new(x, y));
     }
 
+    fn given_entities_are_updated(game: &mut Game) {
+        game.update_entities();
+    }
+
     fn when_player_moves(game: &mut Game, direction: Direction) {
         game.update(Action::Movement(direction));
+    }
+
+    fn when_entity_moves(game: &mut Game, entity_handle: usize, offset: Offset) {
+        game.move_entity(entity_handle, offset);
     }
 
     fn then_the_entity_is_at_position(game: &Game, entity_handle: usize, x: i32, y: i32) {
@@ -330,12 +346,83 @@ mod tests {
         assert_eq!(turn, game.turn_count);
     }
 
+    fn then_player_has_health_point(game: &Game, health_points: i32) {
+        assert_eq!(health_points, game.player.health_points());
+    }
+
+    #[test]
+    fn adjacent_zombie_attacks_every_other_turn() {
+        /*
+          0 1 2
+        0 ▓▓▓▓▓
+        1 . . .
+        2 . @ . 1. Moves, 3. Attacks monster, 5. Attacks monster
+        3 . . .
+        4 . g . 2. Attacks player 20 -> 18, 4. Waits, 6. Attacks player 18 -> 16
+
+         */
+        // Arrange
+        let mut game = given_playing_a_game();
+        given_player_is_at(&mut game, 1, 2);
+        given_zombie_exists_at(&mut game, 1, 4, Some(30));
+
+        // Act
+        when_player_moves(&mut game, Direction::Down);
+        when_player_moves(&mut game, Direction::Down);
+        when_player_moves(&mut game, Direction::Down);
+
+        // Assert
+        then_player_has_health_point(&mut game, 16);
+    }
+
+    #[test]
+    fn adjacent_goblin_attacks_player_and_lowers_hp() {
+        /*
+          0 1 2
+        0 ▓▓▓▓▓
+        1 . . .
+        2 . @ .
+        3 . g . Attacks player
+         */
+        // Arrange
+        let mut game = given_playing_a_game();
+        given_player_is_at(&mut game, 1, 2);
+        given_goblin_exists_at(&mut game, 1, 3);
+
+        // Act
+        given_entities_are_updated(&mut game);
+
+        // Assert
+        then_player_has_health_point(&mut game, 18);
+    }
+
+    #[test]
+    fn monster_does_not_walk_on_player() {
+        /*
+          0 1 2
+        0 ▓▓▓▓▓
+        1 . . .
+        2 . @ .
+        3 . g . Can't move onto player
+         */
+        // Arrange
+        let mut game = given_playing_a_game();
+        given_player_is_at(&mut game, 1, 2);
+        let entity_handle = given_goblin_exists_at(&mut game, 1, 3);
+
+        // Act
+        when_entity_moves(&mut game, entity_handle, Offset::new(0, -1));
+
+        // Assert
+        then_the_entity_is_at_position(&game, entity_handle, 1, 3);
+    }
+
     #[test]
     fn killing_monster_removes_it() {
         // Arrange
         let mut game = given_playing_a_game();
         given_player_is_at(&mut game, 2, 2);
-        given_zombie_exists_at(&mut game, 2, 3);
+        given_zombie_exists_at(&mut game, 2, 3, Some(1));
         given_goblin_exists_at(&mut game, 7, 7);
 
         // Act
@@ -363,7 +450,7 @@ mod tests {
         let mut game = given_playing_a_game();
         given_player_is_at(&mut game, 3, 3);
         let goblin_handle = given_goblin_exists_at(&mut game, 3, 5);
-        let zombie_handle = given_zombie_exists_at(&mut game, 3, 7);
+        let zombie_handle = given_zombie_exists_at(&mut game, 3, 7, None);
 
         // Act
         game.update(Action::Movement(Direction::Up));
