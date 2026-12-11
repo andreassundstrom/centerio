@@ -372,7 +372,7 @@ mod tests {
         when_player_moves(&mut game, Direction::Down);
 
         // Assert
-        then_player_has_health_point(&mut game, 16);
+        then_player_has_health_point(&game, 16);
     }
 
     #[test]
@@ -393,7 +393,7 @@ mod tests {
         given_entities_are_updated(&mut game);
 
         // Assert
-        then_player_has_health_point(&mut game, 18);
+        then_player_has_health_point(&game, 18);
     }
 
     #[test]
