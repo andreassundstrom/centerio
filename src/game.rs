@@ -2,6 +2,7 @@ mod action;
 mod body;
 mod entity;
 mod map;
+mod message_log;
 mod offset;
 mod player;
 mod position;
@@ -13,6 +14,7 @@ use player::Player;
 use crate::game::{
     action::PlayerAction,
     entity::{Entity, EntityType},
+    message_log::MessageLog,
     offset::Offset,
     position::Position,
 };
@@ -22,6 +24,7 @@ pub struct Game {
     player: Player,
     turn_count: i32,
     entities: Vec<Entity>,
+    message_log: MessageLog,
 }
 
 #[derive(Debug)]
@@ -53,6 +56,7 @@ impl Game {
             player: Player::new(3, 3),
             turn_count: 0,
             entities: vec![],
+            message_log: MessageLog::new(3),
         }
     }
 
@@ -79,6 +83,9 @@ impl Game {
                 entity.action_points()
             );
         }
+
+        let msg = self.message_log.to_string();
+        buffer += &format!("Log\n\r{msg}");
 
         buffer
     }
@@ -119,7 +126,8 @@ impl Game {
 
         match action {
             Action::Movement(direction) => {
-                if self.move_player(direction).is_some() {
+                if let Some((_, message)) = self.move_player(direction) {
+                    self.message_log.add_message(message);
                     turn_increase = true;
                 }
             }
@@ -195,26 +203,41 @@ impl Game {
             .map(|f| f.0)
     }
 
-    fn move_player(&mut self, direction: Direction) -> Option<PlayerAction> {
+    fn move_player(&mut self, direction: Direction) -> Option<(PlayerAction, String)> {
         let next_position = self.player.position_in_direction(direction);
 
         if let Some(index) = self.entity_at_index(next_position) {
-            let to_attack = self
+            let entity_type = self
+                .entities
+                .get(index)
+                .expect("Should exist")
+                .entity_type();
+
+            let body = self
                 .entities
                 .get_mut(index)
                 .expect("Should exist")
                 .body_mut();
 
-            self.player.attack(to_attack);
+            self.player.attack(body);
 
-            if to_attack.is_dead() {
+            if body.is_dead() {
                 self.entities.remove(index);
+                return Some((
+                    PlayerAction::Attacked,
+                    format!("Player killed {entity_type}"),
+                ));
             }
-
-            return Some(PlayerAction::Attacked);
+            return Some((
+                PlayerAction::Attacked,
+                format!("Player attacked {entity_type}"),
+            ));
         } else if self.map.is_walkable(next_position) {
             self.player.move_to(next_position);
-            return Some(PlayerAction::Moved);
+            return Some((
+                PlayerAction::Moved,
+                format!("Player moved to {next_position}"),
+            ));
         }
         None
     }
@@ -620,11 +643,11 @@ mod tests {
         // Assert
         assert_matches!(
             can_move_left.expect("Should not be None"),
-            PlayerAction::Attacked
+            (PlayerAction::Attacked, _)
         );
         assert_matches!(
             can_move_up.expect("Should not be None"),
-            PlayerAction::Attacked
+            (PlayerAction::Attacked, _)
         );
         assert_matches!(
             game.cell_at(Position::new(2, 2))

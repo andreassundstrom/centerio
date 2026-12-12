@@ -1,4 +1,4 @@
-use std::cmp::min;
+use std::{cmp::min, fmt};
 
 use crate::game::{body::Body, position::Position};
 
@@ -6,6 +6,17 @@ use crate::game::{body::Body, position::Position};
 pub enum EntityType {
     Goblin,
     Zombie,
+}
+
+impl std::fmt::Display for EntityType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = match self {
+            EntityType::Goblin => "Goblin",
+            EntityType::Zombie => "Zombie",
+        };
+
+        write!(f, "{name}")
+    }
 }
 
 const MAX_AP: i32 = 10;
@@ -30,7 +41,6 @@ impl Entity {
         }
     }
 
-    #[cfg(test)]
     pub fn entity_type(&self) -> EntityType {
         self.entity_type
     }
