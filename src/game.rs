@@ -28,7 +28,7 @@ pub struct Game {
     game_state: GameState,
 }
 
-#[derive(Copy, Clone, PartialEq)]
+#[derive(Copy, Clone, PartialEq, Debug)]
 pub enum GameState {
     Playing,
     GameOver,
@@ -389,6 +389,14 @@ mod tests {
         game.update_entities();
     }
 
+    fn given_players_health_is(game: &mut Game, health: i32) {
+        game.player.body_mut().set_health(health);
+    }
+
+    fn given_game_state_is(game: &mut Game, game_state: GameState) {
+        game.game_state_set(game_state);
+    }
+
     fn when_entities_are_updated(game: &mut Game) {
         game.update_entities();
     }
@@ -399,6 +407,10 @@ mod tests {
 
     fn when_entity_moves(game: &mut Game, entity_handle: usize, offset: Offset) {
         game.move_entity(entity_handle, offset);
+    }
+
+    fn when_pressing_key(game: &Game, key: KeyCode) -> Option<Action> {
+        game.key_to_action(key)
     }
 
     fn then_the_entity_is_at_position(game: &Game, entity_handle: usize, x: i32, y: i32) {
@@ -444,6 +456,40 @@ mod tests {
         }
     }
 
+    fn then_game_state_is(game: &Game, game_state: GameState) {
+        assert_eq!(game_state, game.game_state_get());
+    }
+    fn then_nothing_happends(action: Option<Action>) {
+        assert_matches!(action, None);
+    }
+
+    fn then_game_is_restarted(action: Option<Action>) {
+        assert_matches!(action, Some(Action::Retry))
+    }
+
+    #[test]
+    fn zero_health_points_means_game_over() {
+        /*
+          0 1 2
+        0 ▓▓▓▓▓
+        1 . . .
+        2 . @ . 1. Moves, 3. Attacks monster, 5. Attacks monster
+        3 . . .
+        4 . g . 2. Attacks player 20 -> 18, 4. Waits, 6. Attacks player 18 -> 16
+         */
+        // Arrange
+        let mut game = given_playing_a_game();
+        given_player_is_at(&mut game, 1, 2);
+        given_goblin_exists_at(&mut game, 1, 4);
+        given_players_health_is(&mut game, 1);
+
+        // Act -> Kills player
+        when_player_moves(&mut game, Direction::Down);
+
+        // Assert
+        then_game_state_is(&game, GameState::GameOver);
+    }
+
     #[test]
     fn attacks_are_added_to_message_log() {
         // Attack
@@ -456,6 +502,21 @@ mod tests {
 
         // Assert
         then_the_message_log_contains_messages(&game, vec!["Zombie attacked player"]);
+    }
+
+    #[test]
+    fn movement_disabled_when_game_over() {
+        // Attack
+        let mut game = given_playing_a_game();
+        given_game_state_is(&mut game, GameState::GameOver);
+
+        // Act
+        let w_action = when_pressing_key(&game, KeyCode::Char('w'));
+        let r_action = when_pressing_key(&game, KeyCode::Char('r'));
+
+        // Assert
+        then_nothing_happends(w_action);
+        then_game_is_restarted(r_action);
     }
 
     #[test]
