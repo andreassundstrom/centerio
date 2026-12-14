@@ -2,19 +2,26 @@ use std::collections::VecDeque;
 
 pub struct MessageLog {
     messages: VecDeque<String>,
+    length: usize,
 }
 
 impl MessageLog {
-    pub fn new(capacity: usize) -> Self {
+    pub fn new(length: usize) -> Self {
         MessageLog {
-            messages: VecDeque::with_capacity(capacity),
+            messages: VecDeque::with_capacity(length),
+            length,
         }
     }
     pub fn add_message(&mut self, message: String) {
-        if self.messages.len() == self.messages.capacity() {
-            self.messages.remove(0);
+        if self.messages.len() == self.length {
+            self.messages.pop_front();
         }
         self.messages.push_back(message);
+    }
+
+    #[cfg(test)]
+    pub fn get_messages(&self) -> &VecDeque<String> {
+        &self.messages
     }
 }
 impl std::fmt::Display for MessageLog {

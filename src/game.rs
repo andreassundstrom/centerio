@@ -127,8 +127,11 @@ impl Game {
         match action {
             Action::Movement(direction) => {
                 if let Some((_, message)) = self.move_player(direction) {
-                    self.message_log.add_message(message);
                     turn_increase = true;
+
+                    if let Some(message_text) = message {
+                        self.message_log.add_message(message_text);
+                    }
                 }
             }
             Action::Quit => (),
@@ -148,7 +151,11 @@ impl Game {
             let distance_to_player = self.player.position() - entity.position();
 
             if distance_to_player.is_adjacent() {
-                let _attack = entity.try_attack(self.player.body_mut());
+                let attacked = entity.try_attack(self.player.body_mut());
+                if attacked {
+                    self.message_log
+                        .add_message(format!("{} attacked player", entity.entity_type()));
+                }
             } else {
                 // Not adjacent to player, move entity
                 let _next_position = self.move_entity(index, distance_to_player);
@@ -203,7 +210,7 @@ impl Game {
             .map(|f| f.0)
     }
 
-    fn move_player(&mut self, direction: Direction) -> Option<(PlayerAction, String)> {
+    fn move_player(&mut self, direction: Direction) -> Option<(PlayerAction, Option<String>)> {
         let next_position = self.player.position_in_direction(direction);
 
         if let Some(index) = self.entity_at_index(next_position) {
@@ -225,19 +232,16 @@ impl Game {
                 self.entities.remove(index);
                 return Some((
                     PlayerAction::Attacked,
-                    format!("Player killed {entity_type}"),
+                    Some(format!("Player killed {entity_type}")),
                 ));
             }
             return Some((
                 PlayerAction::Attacked,
-                format!("Player attacked {entity_type}"),
+                Some(format!("Player attacked {entity_type}")),
             ));
         } else if self.map.is_walkable(next_position) {
             self.player.move_to(next_position);
-            return Some((
-                PlayerAction::Moved,
-                format!("Player moved to {next_position}"),
-            ));
+            return Some((PlayerAction::Moved, None));
         }
         None
     }
@@ -334,6 +338,10 @@ mod tests {
         game.update_entities();
     }
 
+    fn when_entities_are_updated(game: &mut Game) {
+        game.update_entities();
+    }
+
     fn when_player_moves(game: &mut Game, direction: Direction) {
         game.update(Action::Movement(direction));
     }
@@ -371,6 +379,32 @@ mod tests {
 
     fn then_player_has_health_point(game: &Game, health_points: i32) {
         assert_eq!(health_points, game.player.health_points());
+    }
+
+    fn then_the_message_log_contains_messages(game: &Game, expected_messages: Vec<&str>) {
+        let message_log = game.message_log.get_messages();
+        assert_eq!(expected_messages.len(), message_log.len());
+
+        for (index, expected_message) in expected_messages.iter().enumerate() {
+            assert_eq!(
+                expected_message,
+                message_log.get(index).expect("Should exist")
+            );
+        }
+    }
+
+    #[test]
+    fn attacks_are_added_to_message_log() {
+        // Attack
+        let mut game = given_playing_a_game();
+        given_player_is_at(&mut game, 1, 2);
+        given_zombie_exists_at(&mut game, 2, 2, None);
+
+        // Act
+        when_entities_are_updated(&mut game);
+
+        // Assert
+        then_the_message_log_contains_messages(&game, vec!["Zombie attacked player"]);
     }
 
     #[test]
