@@ -25,12 +25,20 @@ pub struct Game {
     turn_count: i32,
     entities: Vec<Entity>,
     message_log: MessageLog,
+    game_state: GameState,
+}
+
+#[derive(Copy, Clone, PartialEq)]
+pub enum GameState {
+    Playing,
+    GameOver,
 }
 
 #[derive(Debug)]
 pub enum Action {
     Quit,
     Movement(Direction),
+    Retry,
 }
 
 #[derive(Copy, Debug, Clone)]
@@ -57,7 +65,16 @@ impl Game {
             turn_count: 0,
             entities: vec![],
             message_log: MessageLog::new(3),
+            game_state: GameState::Playing,
         }
+    }
+
+    pub fn game_state_get(&self) -> GameState {
+        self.game_state
+    }
+
+    pub fn game_state_set(&mut self, game_state: GameState) {
+        self.game_state = game_state;
     }
 
     pub fn initialize(&mut self) {
@@ -90,7 +107,7 @@ impl Game {
         buffer
     }
 
-    pub fn draw(&self) -> String {
+    fn draw_playing(&self) -> String {
         let mut buffer = String::new();
 
         for y in 0..self.map.height() {
@@ -121,6 +138,28 @@ impl Game {
         buffer
     }
 
+    fn draw_game_over(&self) -> String {
+        let turns = self.turn_count;
+
+        [
+            "=====================",
+            "      GAME OVER      ",
+            "=====================",
+            "",
+            &format!("Turns survived: {turns}"),
+            "",
+            "[q] Quit    [r] Retry",
+        ]
+        .join("\n\r")
+    }
+
+    pub fn draw(&self) -> String {
+        match self.game_state_get() {
+            GameState::Playing => self.draw_playing(),
+            GameState::GameOver => self.draw_game_over(),
+        }
+    }
+
     pub fn update(&mut self, action: Action) {
         let mut turn_increase = false;
 
@@ -135,11 +174,16 @@ impl Game {
                 }
             }
             Action::Quit => (),
+            Action::Retry => (),
         }
 
         if turn_increase {
             self.turn_count += 1;
             self.update_entities();
+        }
+
+        if self.player.is_dead() {
+            self.game_state_set(GameState::GameOver);
         }
     }
 
@@ -170,13 +214,20 @@ impl Game {
     }
 
     pub fn key_to_action(&self, key: KeyCode) -> Option<Action> {
-        match key {
-            KeyCode::Char('w') => Some(Action::Movement(Direction::Up)),
-            KeyCode::Char('s') => Some(Action::Movement(Direction::Down)),
-            KeyCode::Char('a') => Some(Action::Movement(Direction::Left)),
-            KeyCode::Char('d') => Some(Action::Movement(Direction::Right)),
-            KeyCode::Char('q') => Some(Action::Quit),
-            _ => None,
+        match self.game_state_get() {
+            GameState::GameOver => match key {
+                KeyCode::Char('q') => Some(Action::Quit),
+                KeyCode::Char('r') => Some(Action::Retry),
+                _ => None,
+            },
+            GameState::Playing => match key {
+                KeyCode::Char('w') => Some(Action::Movement(Direction::Up)),
+                KeyCode::Char('s') => Some(Action::Movement(Direction::Down)),
+                KeyCode::Char('a') => Some(Action::Movement(Direction::Left)),
+                KeyCode::Char('d') => Some(Action::Movement(Direction::Right)),
+                KeyCode::Char('q') => Some(Action::Quit),
+                _ => None,
+            },
         }
     }
 

@@ -64,6 +64,10 @@ fn main() -> Result<(), Error> {
         if let Some(action) = read_result {
             match action {
                 Action::Quit => break,
+                Action::Retry => {
+                    game = Game::new();
+                    game.initialize();
+                }
                 action => update(&mut game, action),
             }
         }

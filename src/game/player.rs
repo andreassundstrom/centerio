@@ -54,6 +54,10 @@ impl Player {
         &mut self.body
     }
 
+    pub fn is_dead(&self) -> bool {
+        self.body.is_dead()
+    }
+
     pub fn health_points(&self) -> i32 {
         self.body.health_points()
     }
