@@ -35,7 +35,7 @@ Before each review: `cargo fmt`, `cargo clippy --all-targets`, `cargo test`.
   The "change one entity while reading the others" borrow problem: indices, two-phase updates.
   Book ch. 10, 13.
 
-- [ ] **6. Combat, HP, message log, game over**
+- [x] **6. Combat, HP, message log, game over**
   `derive` (`Debug`, `Clone`, `Copy`, `PartialEq`), `VecDeque`, implementing `Display`.
 
 - [ ] **7. Procedural map generation (rooms and corridors)**
