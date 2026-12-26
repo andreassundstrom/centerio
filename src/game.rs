@@ -15,6 +15,10 @@ use player::Player;
 use crate::game::{
     action::PlayerAction,
     entity::{Entity, EntityType},
+    generation::{
+        map_generator::{self, MapGenerator},
+        room,
+    },
     message_log::MessageLog,
     offset::Offset,
     position::Position,
@@ -60,9 +64,11 @@ pub enum Cell {
 
 impl Game {
     pub fn new() -> Self {
+        let mut map_generator = MapGenerator::new(100, 30, 135);
+        let (map, start_position) = map_generator.generate();
         Self {
-            map: Map::new(20, 10),
-            player: Player::new(3, 3),
+            player: Player::new(start_position.x(), start_position.y()),
+            map,
             turn_count: 0,
             entities: vec![],
             message_log: MessageLog::new(3),

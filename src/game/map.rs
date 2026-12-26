@@ -1,4 +1,6 @@
-use crate::game::position::Position;
+use std::cmp::min;
+
+use crate::game::{generation::room::Room, position::Position};
 
 #[derive(Clone, Debug)]
 pub enum Tile {
@@ -25,7 +27,7 @@ impl Map {
         let mut map = Self {
             width,
             height,
-            tiles: vec![Tile::Floor; (width * height) as usize],
+            tiles: vec![Tile::Wall; (width * height) as usize],
         };
 
         for y in 0..height {
@@ -37,6 +39,32 @@ impl Map {
         }
 
         map
+    }
+
+    pub fn carve_room(&mut self, room: &Room) {
+        for y in room.top()..room.bottom() {
+            for x in room.left()..room.right() {
+                self.set_tile_at_position(Position::new(x, y), Tile::Floor);
+            }
+        }
+    }
+
+    pub fn careve_corridor(&mut self, a: Position, b: Position) {
+        // a.x, a.y --> b.x, a.y
+        let x0 = a.x().min(b.x());
+        let x1 = a.x().max(b.x());
+
+        let y0 = a.y().min(b.y());
+        let y1 = a.y().max(b.y());
+
+        for x in x0..=x1 {
+            self.set_tile_at_position(Position::new(x, a.y()), Tile::Floor);
+        }
+
+        // b.x, a.y --> b.x, b.y
+        for y in y0..=y1 {
+            self.set_tile_at_position(Position::new(b.x(), y), Tile::Floor);
+        }
     }
 
     fn index(&self, position: Position) -> Option<usize> {
