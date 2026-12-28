@@ -41,9 +41,20 @@ impl Map {
         map
     }
 
+    /*
+    x: 1, y: 1, width: 4, height: 3
+
+      0 1 2 3 4 5 6
+    0 . . . . . . .
+    1 . x x x x . .
+    2 . x x x x . .
+    3 . x x x x . .
+    4 . . . . . . .
+
+     */
     pub fn carve_room(&mut self, room: &Room) {
-        for y in room.top()..room.bottom() {
-            for x in room.left()..room.right() {
+        for y in room.top()..=room.bottom() {
+            for x in room.left()..=room.right() {
                 self.set_tile_at_position(Position::new(x, y), Tile::Floor);
             }
         }
@@ -113,12 +124,18 @@ mod tests {
     use super::*;
     use std::assert_matches;
 
+    fn given_a_map_with_a_room_exists(w: i32, h: i32) -> Map {
+        let mut map = Map::new(w, h);
+        let room = Room::new(Position::new(1, 1), Position::new(w - 2, h - 2));
+        map.carve_room(&room);
+        map
+    }
     #[test]
     fn tile_at_position_returns_none_outside_bounds() {
         // Arrange
         let w = 20;
         let h = 10;
-        let map = Map::new(w, h);
+        let map = given_a_map_with_a_room_exists(w, h);
 
         // Assert
         // Inside bounds
@@ -137,7 +154,7 @@ mod tests {
     #[test]
     fn x_and_y_is_translated_to_correct_index_position() {
         // arrange
-        let map = Map::new(5, 4);
+        let map = given_a_map_with_a_room_exists(5, 4);
 
         // act
 
@@ -155,7 +172,17 @@ mod tests {
     #[test]
     fn new_map_has_walls_as_borders_and_floors_inside() {
         // arrange
-        let map = Map::new(5, 4);
+        /*
+          0 1 2 3 4
+         (5 6 7 8 9)
+        0 W W W W W
+        1 W . . . W
+        2 W . . . W
+        3 W W W W W
+
+
+         */
+        let map = given_a_map_with_a_room_exists(5, 4);
 
         // act
 
@@ -181,7 +208,7 @@ mod tests {
     #[test]
     fn setting_tiles_for_map_updates_the_tile() {
         // arrange
-        let mut map = Map::new(3, 4);
+        let mut map = given_a_map_with_a_room_exists(3, 4);
 
         // act
         map.set_tile_at_position(Position::new(0, 0), Tile::Floor);

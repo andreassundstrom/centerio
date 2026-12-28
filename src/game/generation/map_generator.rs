@@ -68,7 +68,7 @@ impl MapGenerator {
         let top_left = Position::new(x, y);
         let bottom_right = Position::new(x + width, y + height);
 
-        if bottom_right.x() > self.width - 1 || bottom_right.y() > self.height - 1 {
+        if bottom_right.x() > (self.width - 2) || bottom_right.y() > (self.height - 2) {
             return false;
         }
 
@@ -96,12 +96,7 @@ impl MapGenerator {
 mod tests {
     use std::{assert_matches, collections::HashSet};
 
-    use crate::game::{
-        Direction,
-        generation::{self, map_generator::MapGenerator},
-        map::Tile,
-        position::{self, Position},
-    };
+    use crate::game::{generation::map_generator::MapGenerator, map::Tile, position::Position};
 
     #[test]
     fn the_border_is_all_wall() {
