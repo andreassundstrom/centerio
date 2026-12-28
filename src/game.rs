@@ -1,6 +1,7 @@
 mod action;
 mod body;
 mod entity;
+mod generation;
 mod map;
 mod message_log;
 mod offset;
@@ -14,6 +15,10 @@ use player::Player;
 use crate::game::{
     action::PlayerAction,
     entity::{Entity, EntityType},
+    generation::{
+        map_generator::{self, MapGenerator},
+        room,
+    },
     message_log::MessageLog,
     offset::Offset,
     position::Position,
@@ -59,9 +64,15 @@ pub enum Cell {
 
 impl Game {
     pub fn new() -> Self {
+        let mut map_generator = MapGenerator::new(100, 30, 135);
+        let (map, start_position) = map_generator.generate();
+        Self::with_map(map, start_position)
+    }
+
+    fn with_map(map: Map, start_position: Position) -> Self {
         Self {
-            map: Map::new(20, 10),
-            player: Player::new(3, 3),
+            player: Player::new(start_position.x(), start_position.y()),
+            map,
             turn_count: 0,
             entities: vec![],
             message_log: MessageLog::new(3),
@@ -357,8 +368,10 @@ mod tests {
     use super::*;
 
     fn given_playing_a_game() -> Game {
-        let mut game = Game::new();
-        game.move_player_to(Position::new(1, 1));
+        let mut map = Map::new(20, 10);
+        let room = room::Room::new(Position::new(1, 1), Position::new(18, 8));
+        map.carve_room(&room);
+        let game = Game::with_map(map, Position::new(1, 1));
         game
     }
 
@@ -382,7 +395,7 @@ mod tests {
     }
 
     fn given_player_is_at(game: &mut Game, x: i32, y: i32) {
-        game.move_player_to(Position::new(x, y));
+        assert!(game.move_player_to(Position::new(x, y)));
     }
 
     fn given_entities_are_updated(game: &mut Game) {
@@ -759,8 +772,8 @@ mod tests {
 
     #[test]
     fn cell_at_returns_glyph() {
-        let default_position = Position::new(1, 1);
-        let mut game = Game::new();
+        let default_position = Position::new(2, 2);
+        let mut game = given_playing_a_game();
         game.add_entity(Entity::new(default_position, EntityType::Goblin));
 
         // Act
@@ -776,7 +789,7 @@ mod tests {
     #[test]
     fn moving_into_enemy_attacks_it() {
         // Arrange
-        let mut game = Game::new();
+        let mut game = given_playing_a_game();
 
         game.move_player_to(Position::new(2, 2));
         game.add_entity(Entity::new(Position::new(1, 2), EntityType::Goblin));
@@ -805,7 +818,7 @@ mod tests {
     #[test]
     fn move_player_from_default_location_reveals_floor() {
         // Arrange
-        let mut game = Game::new();
+        let mut game = given_playing_a_game();
         game.move_player_to(Position::new(4, 4));
 
         // Act

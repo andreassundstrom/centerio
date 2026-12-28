@@ -2,7 +2,7 @@ use std::ops::Sub;
 
 use crate::game::{Direction, offset::Offset};
 
-#[derive(PartialEq, Copy, Debug, Clone)]
+#[derive(PartialEq, Copy, Debug, Clone, Eq, Hash)]
 pub struct Position {
     x: i32,
     y: i32,
